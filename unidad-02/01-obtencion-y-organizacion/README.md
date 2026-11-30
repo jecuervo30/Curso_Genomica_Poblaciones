@@ -17,18 +17,7 @@ mkdir Curso_PopGenomica
 
 cd Curso_PopGenomica
 
-mkdir 01_datos_crudos
-mkdir 02_referencia
-mkdir 03_control_calidad
-mkdir 04_lecturas_limpias
-mkdir 05_alineamientos
-mkdir 06_variantes
-mkdir 07_variantes_filtradas
-mkdir 08_matrices
-mkdir 09_PCA
-mkdir 10_ADMIXTURE
-mkdir 11_FST
-mkdir scripts
+mkdir 01_datos_crudos 02_referencia 03_control_calidad 04_lecturas_limpias 05_alineamientos 06_variantes 07_variantes_filtradas 08_matrices 09_PCA 10_ADMIXTURE 11_FST scripts
 
 - Desde la carpeta 01_datos_crudos descargaremos los siguientes archivos:
 
@@ -79,7 +68,15 @@ fastp \
 
 Ahí tendremos un buscador por nombres taxonómicos, género, familia and so on..
 
-Buscaremos el genoma de referencia de la especie *Conus crotchii*. 
+Buscaremos el genoma de referencia de la especie *Conus crotchii*. Nos vamos a detalles (view details). Luego vamos a FTP y copiamos el link del archivo que tiene las secuencias a nivel cromosoma (*fna.gz)
+
+cd 02_referencia
+
+wget link_genoma_regerencia.fna.gz
+
+Tendremos un genoma comprimido, descomprimirlo
+
+gunzip link_genoma_regerencia.fna.gz
 
 ## Datos y scripts
 
