@@ -66,15 +66,15 @@ fastp \
 
 [Entramos a la base de datos de genomas de referencia de NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/)
 
-Ahí tendremos un buscador por nombres taxonómicos, género, familia and so on..
+- Ahí tendremos un buscador por nombres taxonómicos, género, familia and so on..
 
-Buscaremos el genoma de referencia de la especie *Conus crotchii*. Nos vamos a detalles (view details). Luego vamos a FTP y copiamos el link del archivo que tiene las secuencias a nivel cromosoma (*fna.gz)
+- Buscaremos el genoma de referencia de la especie *Conus crotchii*. Nos vamos a detalles (view details). Luego vamos a FTP y copiamos el link del archivo que tiene las secuencias a nivel cromosoma (*fna.gz)
 
 cd 02_referencia
 
 wget link_genoma_regerencia.fna.gz
 
-Tendremos un genoma comprimido, descomprimirlo
+- Tendremos un genoma comprimido, descomprimirlo
 
 gunzip link_genoma_regerencia.fna.gz
 
