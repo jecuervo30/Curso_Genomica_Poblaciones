@@ -15,7 +15,7 @@ El curso comprende 26 horas distribuidas en cinco unidades.
 | Unidad | Tema | Duración |
 |---|---|---|
 | 1 | [Componente histórico y conceptos generales](unidad-01/README.md) | 5 horas |
-| 2 | Descarga, control de calidad y filtrado de datos genómicos | 5 horas |
+| 2 | [Descarga, control de calidad y filtrado de datos genómicos](unidad-02/README.md) | 5 horas |
 | 3 | Análisis de estructura poblacional | 5 horas |
 | 4 | Flujo génico y filogenias | 6 horas |
 | 5 | Historia demográfica y diferenciación genética | 5 horas |
