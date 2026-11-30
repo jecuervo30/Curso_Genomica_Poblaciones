@@ -10,14 +10,64 @@
 - [ENA — European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/)
 
 Aquí analizaremos un par de genomas a baja cobertura de un caracol cono de Cabo Verde que no son públicos aún
+
+- Antes de descargarlos, crearemos la estructura de las carpetas del pipeline. Primero abriremos una ventada de comandos he iremos a la carpeta /home (cd ~)
+
+mkdir Curso_PopGenomica
+
+cd Curso_PopGenomica
+
+mkdir 01_datos_crudos
+mkdir 02_referencia
+mkdir 03_control_calidad
+mkdir 04_lecturas_limpias
+mkdir 05_alineamientos
+mkdir 06_variantes
+mkdir 07_variantes_filtradas
+mkdir 08_matrices
+mkdir 09_PCA
+mkdir 10_ADMIXTURE
+mkdir 11_FST
+mkdir scripts
+
+
 - [CV1105 Africonus_crotchii Boavista archivo fastq R1](https://www.dropbox.com/scl/fi/izopj7ly8jsfcww0bhb58/CV1105_1.fastq.gz?rlkey=15y636pw7gf0x32xtuotvftw0&st=pl5ncmrf&dl=0)
 - [CV1105 Africonus_crotchii Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/485o9u8i20hbx1mvpd0lw/CV1104_2.fastq.gz?rlkey=euu1vfzgyg2pa9k0f9i6i1v0b&st=h300mv9y&dl=0)
 
-## Presentación
 
-Pendiente.
 
-## Guía práctica
+
+## Comando para limpiar los datos sin procesar
+
+fastp \
+    -g \
+    -x \
+    -c \
+    -n 5 \
+    -l 30 \
+    --detect_adapter_for_pe \
+    -i CV1105_R1.fq.gz \
+    -I CV1105_R2.fq.gz \
+    -o CV1105_trimmed_R1.fq.gz \
+    -O CV1105_trimmed_R2.fq.gz \
+    -h CV1105_fastp.html \
+    -j CV1105_fastp.json
+
+| Parámetro | Qué hace |
+|---|---|
+| `-g` | Recorta colas de poli-G. |
+| `-x` | Recorta colas de una misma base: A, T, C o G. |
+| `-c` | Corrige bases discordantes en regiones donde R1 y R2 se solapan, según sus calidades. |
+| `-n 5` | Descarta el par si alguna lectura tiene más de 5 bases N. |
+| `-l 30` | Exige una longitud mínima de 30 bases después de la limpieza. |
+| `--detect_adapter_for_pe` | Activa la detección automática adicional de adaptadores para lecturas pareadas. |
+| `-i` y `-I` | Archivos originales R1 y R2. |
+| `-o` y `-O` | Archivos limpios R1 y R2. |
+| `-h` | Genera el informe HTML para abrirlo en el navegador. |
+| `-j` | Genera el informe en formato JSON. |
+    
+
+## Genomas de referencia, estructuras y preparación para análisis
 
 Pendiente.
 
