@@ -32,8 +32,8 @@ mkdir scripts
 
 - Desde la carpeta 01_datos_crudos descargaremos los siguientes archivos:
 
-- [CV1105 Africonus_crotchii Boavista archivo fastq R1](https://www.dropbox.com/scl/fi/izopj7ly8jsfcww0bhb58/CV1105_1.fastq.gz?rlkey=15y636pw7gf0x32xtuotvftw0&st=pl5ncmrf&dl=0)
-- [CV1105 Africonus_crotchii Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/485o9u8i20hbx1mvpd0lw/CV1104_2.fastq.gz?rlkey=euu1vfzgyg2pa9k0f9i6i1v0b&st=h300mv9y&dl=0)
+- [CV1105 *Conus crotchii* de Boavista archivo fastq R1](https://www.dropbox.com/scl/fi/izopj7ly8jsfcww0bhb58/CV1105_1.fastq.gz?rlkey=15y636pw7gf0x32xtuotvftw0&st=pl5ncmrf&dl=0)
+- [CV1105 *Conus crotchii* de Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/485o9u8i20hbx1mvpd0lw/CV1104_2.fastq.gz?rlkey=euu1vfzgyg2pa9k0f9i6i1v0b&st=h300mv9y&dl=0)
 
 cd 01_datos_crudos
 
@@ -75,7 +75,11 @@ fastp \
 
 ## Genomas de referencia, estructuras y preparación para análisis
 
-Pendiente.
+[Entramos a la base de datos de genomas de referencia de NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/)
+
+Ahí tendremos un buscador por nombres taxonómicos, género, familia and so on..
+
+Buscaremos el genoma de referencia de la especie *Conus crotchii*. 
 
 ## Datos y scripts
 
