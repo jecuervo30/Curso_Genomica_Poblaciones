@@ -36,7 +36,9 @@ mkdir scripts
 - [CV1105 Africonus_crotchii Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/485o9u8i20hbx1mvpd0lw/CV1104_2.fastq.gz?rlkey=euu1vfzgyg2pa9k0f9i6i1v0b&st=h300mv9y&dl=0)
 
 cd 01_datos_crudos
+
 wget link1
+
 wget link2
 
 ## Comando para limpiar los datos sin procesar
