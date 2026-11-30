@@ -43,6 +43,7 @@ wget link2
 
 ## Comando para limpiar los datos sin procesar
 
+```bash
 fastp \
     -g \
     -x \
@@ -50,12 +51,13 @@ fastp \
     -n 5 \
     -l 30 \
     --detect_adapter_for_pe \
-    -i CV1105_R1.fq.gz \
-    -I CV1105_R2.fq.gz \
-    -o CV1105_trimmed_R1.fq.gz \
-    -O CV1105_trimmed_R2.fq.gz \
-    -h CV1105_fastp.html \
-    -j CV1105_fastp.json
+    -i 01_datos_crudos/CV1105_R1.fq.gz \
+    -I 01_datos_crudos/CV1105_R2.fq.gz \
+    -o 04_lecturas_limpias/CV1105_trimmed_R1.fq.gz \
+    -O 04_lecturas_limpias/CV1105_trimmed_R2.fq.gz \
+    -h 03_control_calidad/CV1105_fastp.html \
+    -j 03_control_calidad/CV1105_fastp.json
+```
 
 | Parámetro | Qué hace |
 |---|---|
