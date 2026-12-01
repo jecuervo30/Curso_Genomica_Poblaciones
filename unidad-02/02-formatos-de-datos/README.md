@@ -4,22 +4,26 @@
 
 ## 1. Formatos de los datos genómicos
 
-Los datos genómicos se almacenan en diferentes formatos según la información que contienen y la etapa del análisis.
+Los formatos genómicos almacenan distintos tipos de información: secuencias, calidad de las lecturas o variantes genéticas.
 
-### FASTA: secuencias de referencia
+### FASTA: secuencias de ADN
 
-Contiene secuencias de ADN, ARN o proteínas. Cada secuencia comienza con una cabecera identificada por `>`, seguida de la secuencia. No incluye valores de calidad.
+Cada secuencia comienza con una cabecera identificada por `>`, seguida de los nucleótidos. No incluye valores de calidad.
 
 ```text
 >chromosome1
 ATGCTAGCTAGCTACGATCG
+>chromosome2
+GGCATCGATCGTTACGATCA
+>chromosome3
+TTAACCGGTTAAGCTAGCTA
 ```
 
-Se utiliza para almacenar genomas de referencia, cromosomas, genes y otras secuencias.
+Este archivo contiene tres secuencias. Los nombres son ilustrativos: las secuencias mostradas son fragmentos cortos, no cromosomas completos.
 
 ### FASTQ: lecturas y sus calidades
 
-Almacena las lecturas de secuenciación y la calidad de cada base. Cada registro ocupa cuatro líneas:
+Cada registro ocupa cuatro líneas:
 
 ```text
 @lectura_001
@@ -31,67 +35,124 @@ IIIIIIIIII
 1. Identificador de la lectura, precedido por `@`.
 2. Secuencia de nucleótidos.
 3. Separador `+`.
-4. Caracteres que representan la calidad de cada base.
+4. Calidad de cada base, codificada mediante caracteres.
 
-En datos pareados, los archivos **R1 y R2** contienen las lecturas obtenidas desde los dos extremos de los mismos fragmentos de ADN.
+En la codificación Phred+33, `I` representa Q40: una probabilidad estimada de error de 0,0001, equivalente al 0,01 % por base.
 
-### ONT: lecturas largas de Oxford Nanopore
+En secuenciación pareada, los archivos **R1 y R2** contienen las lecturas de los dos extremos de los mismos fragmentos de ADN.
 
-ONT es una tecnología de secuenciación, no un formato de archivo. Produce lecturas de longitudes variables que pueden abarcar miles de bases.
+### VCF: variantes genéticas y genotipos
 
-- **POD5:** almacena la señal eléctrica registrada durante la secuenciación.
-- **FASTQ:** almacena las bases y sus calidades después del *basecalling*, que transforma la señal en una secuencia.
-
-```text
-Señal eléctrica          Interpretación             Lecturas
-    POD5          ─────►  basecalling  ─────►         FASTQ
-```
-
-### VCF: variantes genéticas
-
-Almacena variantes respecto a una referencia y puede incluir los genotipos de los individuos.
+Contiene las posiciones de las variantes, los alelos y los genotipos de los individuos respecto a un genoma de referencia.
 
 ```text
-#CHROM       POS   ID  REF  ALT  QUAL  FILTER  INFO  FORMAT  Individuo1
-chromosome1  1000  .   A    G    60    PASS    .     GT      0/1
+#CHROM       POS   ID  REF  ALT  QUAL  FILTER  INFO  FORMAT  Individuo1  Individuo2  Individuo3
+chromosome1  1000  .   A    G    60    PASS    .     GT      0/0         0/1         1/1
+chromosome2  2500  .   C    T    50    PASS    .     GT      0/1         1/1         ./.
+chromosome3  4000  .   A    G,T  70    PASS    .     GT      0/2         1/2         2/2
 ```
 
-En este ejemplo:
+**Columnas principales:**
 
-- La variante está en la posición **1000** de `chromosome1`.
-- **REF = A:** base presente en la referencia.
-- **ALT = G:** alelo alternativo.
-- **GT = 0/1:** individuo diploide heterocigoto, con un alelo de referencia y uno alternativo.
+- **CHROM:** cromosoma o secuencia.
+- **POS:** posición de la variante, contando desde 1.
+- **REF:** alelo de referencia.
+- **ALT:** alelo o alelos alternativos.
+- **QUAL:** calidad de la variante.
+- **FILTER:** resultado de los filtros; `PASS` indica que pasó los filtros aplicados.
+- **INFO:** información adicional.
+- **FORMAT:** campos incluidos para cada individuo; `GT` representa el genotipo.
+
+#### Genotipos homocigotos y heterocigotos
+
+En un organismo diploide, cada individuo tiene dos copias de cada cromosoma autosómico. En VCF, **0** representa el alelo de referencia y **1, 2…** los alelos alternativos, en el orden de la columna ALT.
+
+Para **REF = A** y **ALT = G**:
+
+| Genotipo VCF | Alelos | Interpretación |
+|---|---|---|
+| `0/0` | A/A | Homocigoto de referencia |
+| `0/1` | A/G | Heterocigoto |
+| `1/1` | G/G | Homocigoto alternativo |
+| `./.` | Desconocidos | Genotipo faltante |
+
+Para **REF = A** y **ALT = G,T**:
+
+| Genotipo VCF | Alelos | Interpretación |
+|---|---|---|
+| `0/2` | A/T | Heterocigoto |
+| `1/2` | G/T | Heterocigoto con dos alelos alternativos |
+| `2/2` | T/T | Homocigoto para el segundo alelo alternativo |
+
+El separador `/` indica que el genotipo no está faseado. El separador `|` indica que está faseado: se conoce la asignación de los alelos a los haplotipos.
+
+#### Frecuencias alélicas y probabilidades de genotipos
+
+Supongamos una población con dos alelos:
+
+- Frecuencia del alelo **A**: p = 0,7.
+- Frecuencia del alelo **G**: q = 0,3.
+- Por tanto, **p + q = 1**.
+
+Bajo equilibrio de Hardy–Weinberg, las probabilidades esperadas de los genotipos son:
+
+| Genotipo | Cálculo | Probabilidad esperada |
+|---|---|---|
+| A/A | p² = 0,7 × 0,7 | 0,49 = 49 % |
+| A/G | 2pq = 2 × 0,7 × 0,3 | 0,42 = 42 % |
+| G/G | q² = 0,3 × 0,3 | 0,09 = 9 % |
+
+Estas son probabilidades poblacionales esperadas bajo ese modelo, no probabilidades de que el genotipo asignado a un individuo sea correcto.
+
+#### Probabilidades de genotipo en un VCF
+
+Algunos programas incluyen el campo **GP**, que expresa las probabilidades estimadas de los genotipos para cada individuo.
+
+Ejemplo para **REF = A** y **ALT = G**:
+
+```text
+FORMAT  Individuo1
+GT:GP   0/1:0.02,0.95,0.03
+```
+
+En este sitio bialélico diploide, los valores de GP corresponden, en orden, a:
+
+| Genotipo | Probabilidad estimada |
+|---|---|
+| `0/0` — A/A | 0,02 = 2 % |
+| `0/1` — A/G | 0,95 = 95 % |
+| `1/1` — G/G | 0,03 = 3 % |
+
+El genotipo asignado es **A/G**, el de mayor probabilidad. El campo GP es opcional y depende del programa y del modelo utilizados.
 
 ### Esquema general
 
 ```text
-LECTURAS DE SECUENCIACIÓN
-│
-├── Lecturas cortas pareadas: FASTQ R1 + FASTQ R2
-│
-└── Lecturas largas ONT: señal POD5 → basecalling → FASTQ
-                         │
-                         ▼
-              Control de calidad y limpieza
-                         │
-                         ▼
-                 Alineamiento contra
-                una referencia FASTA
-                         │
-                         ▼
-                 Alineamientos BAM
-                         │
-                         ▼
-                  Llamado de variantes
-                         │
-                         ▼
-                    Variantes VCF
+Lecturas originales
+ FASTQ R1 + FASTQ R2
+          │
+          ▼
+Control de calidad y limpieza
+          │
+          ▼
+ Alineamiento contra una
+    referencia FASTA
+          │
+          ▼
+   Alineamientos BAM
+          │
+          ▼
+   Llamado de variantes
+          │
+          ▼
+     Variantes VCF
+          │
+          ▼
+ Filtrado y preparación
+ de matrices de análisis
 ```
 
-**Compresión:** las extensiones `.fasta.gz`, `.fq.gz` o `.vcf.gz` indican archivos comprimidos. La compresión no cambia el tipo de información que contienen.
-
-
+**Compresión:** las extensiones `.fasta.gz`, `.fq.gz` y `.vcf.gz` indican archivos comprimidos. La compresión no cambia el tipo de información que contienen.
 ## 2. Genomas de referencia, estructuras y preparación para análisis
 
 ![Estructura](esquema_cromosomas.svg)
