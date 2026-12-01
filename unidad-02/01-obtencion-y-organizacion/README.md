@@ -9,6 +9,9 @@
 
 - [ENA — European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/)
 
+
+## Datos para pruebas en clase y estructura de almacenamiento
+
 Aquí analizaremos un par de genomas a baja cobertura de un caracol cono de Cabo Verde que no son públicos aún
 
 - Antes de descargarlos, crearemos la estructura de las carpetas del pipeline. Primero abriremos una ventada de comandos he iremos a la carpeta /home (cd ~)
@@ -29,16 +32,6 @@ cd 01_datos_crudos
 wget link1
 
 wget link2
-
-    
-
-
-
-## Datos y scripts
-
-Pendiente.
-
-## Bibliografía
 
 Pendiente.
 
