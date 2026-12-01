@@ -1,5 +1,16 @@
 # Formatos y características de los datos genómicos
 
+## 2. Genomas de referencia, estructuras y preparación para análisis
+
+![Estructura](esquema_cromosomas.svg)
+
+NOTA: *Esquema didáctico con tamaños y posiciones simulados.
+No corresponde a una especie real.*
+
+- **FASTA:** contiene las secuencias de ADN.
+- **GFF3/GTF:** describe las coordenadas y anotaciones de genes y exones.
+- **VCF:** contiene las variantes genéticas y los genotipos.
+
 # Preparación genoma de referencia para análisis de genómica de poblaciones
 
 [Entramos a la base de datos de genomas de referencia de NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/)
