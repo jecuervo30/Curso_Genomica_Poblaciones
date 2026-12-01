@@ -1,5 +1,3 @@
-
-
 # Formatos y características de los datos genómicos
 
 ## 1. Formatos de los datos genómicos
@@ -21,9 +19,11 @@ TTAACCGGTTAAGCTAGCTA
 
 Este archivo contiene tres secuencias. Los nombres son ilustrativos: las secuencias mostradas son fragmentos cortos, no cromosomas completos.
 
+FASTA se utiliza para almacenar genomas de referencia, cromosomas, genes y otras secuencias.
+
 ### FASTQ: lecturas y sus calidades
 
-Cada registro ocupa cuatro líneas:
+Almacena las lecturas de secuenciación y la calidad de cada base. Cada registro ocupa cuatro líneas:
 
 ```text
 @lectura_001
@@ -32,18 +32,28 @@ ATGCTAGCTA
 IIIIIIIIII
 ```
 
-1. Identificador de la lectura, precedido por `@`.
-2. Secuencia de nucleótidos.
-3. Separador `+`.
-4. Calidad de cada base, codificada mediante caracteres.
+1. **Identificador:** comienza con `@`.
+2. **Secuencia:** nucleótidos de la lectura.
+3. **Separador:** símbolo `+`.
+4. **Calidades:** un carácter por cada base de la secuencia.
 
-En la codificación Phred+33, `I` representa Q40: una probabilidad estimada de error de 0,0001, equivalente al 0,01 % por base.
+Los caracteres de la cuarta línea codifican valores de calidad Phred: cuanto mayor es el valor, mayor es la confianza en la identificación de la base.
 
-En secuenciación pareada, los archivos **R1 y R2** contienen las lecturas de los dos extremos de los mismos fragmentos de ADN.
+En secuenciación pareada, los archivos **R1 y R2** contienen las lecturas obtenidas desde los dos extremos de los mismos fragmentos de ADN.
+
+```text
+Fragmento de ADN
+┌────────────────────────────────────┐
+│                                    │
+└────────────────────────────────────┘
+ R1 ───────►              ◄─────── R2
+```
 
 ### VCF: variantes genéticas y genotipos
 
-Contiene las posiciones de las variantes, los alelos y los genotipos de los individuos respecto a un genoma de referencia.
+Almacena las posiciones de las variantes, los alelos y los genotipos de los individuos respecto a un genoma de referencia.
+
+El siguiente extracto simplificado muestra algunas de sus columnas:
 
 ```text
 #CHROM       POS   ID  REF  ALT  QUAL  FILTER  INFO  FORMAT  Individuo1  Individuo2  Individuo3
@@ -54,18 +64,26 @@ chromosome3  4000  .   A    G,T  70    PASS    .     GT      0/2         1/2    
 
 **Columnas principales:**
 
-- **CHROM:** cromosoma o secuencia.
-- **POS:** posición de la variante, contando desde 1.
-- **REF:** alelo de referencia.
-- **ALT:** alelo o alelos alternativos.
-- **QUAL:** calidad de la variante.
-- **FILTER:** resultado de los filtros; `PASS` indica que pasó los filtros aplicados.
-- **INFO:** información adicional.
-- **FORMAT:** campos incluidos para cada individuo; `GT` representa el genotipo.
+| Columna | Información |
+|---|---|
+| CHROM | Cromosoma o secuencia |
+| POS | Posición de la variante, contando desde 1 |
+| ID | Identificador de la variante; `.` indica que no se proporciona |
+| REF | Alelo de referencia |
+| ALT | Alelo o alelos alternativos |
+| QUAL | Calidad de la variante |
+| FILTER | Resultado de los filtros; `PASS` indica que pasó los filtros aplicados |
+| INFO | Información adicional |
+| FORMAT | Campos incluidos para cada individuo; `GT` representa el genotipo |
 
 #### Genotipos homocigotos y heterocigotos
 
-En un organismo diploide, cada individuo tiene dos copias de cada cromosoma autosómico. En VCF, **0** representa el alelo de referencia y **1, 2…** los alelos alternativos, en el orden de la columna ALT.
+En un organismo diploide, un individuo tiene dos copias de cada cromosoma autosómico y, por tanto, dos alelos en cada posición.
+
+- **Homocigoto:** tiene dos alelos iguales.
+- **Heterocigoto:** tiene dos alelos diferentes.
+
+En VCF, **0** representa el alelo de referencia y **1, 2…** los alelos alternativos, en el orden de la columna ALT.
 
 Para **REF = A** y **ALT = G**:
 
@@ -76,54 +94,13 @@ Para **REF = A** y **ALT = G**:
 | `1/1` | G/G | Homocigoto alternativo |
 | `./.` | Desconocidos | Genotipo faltante |
 
-Para **REF = A** y **ALT = G,T**:
+Si hay dos alelos alternativos, por ejemplo **REF = A** y **ALT = G,T**:
 
 | Genotipo VCF | Alelos | Interpretación |
 |---|---|---|
 | `0/2` | A/T | Heterocigoto |
 | `1/2` | G/T | Heterocigoto con dos alelos alternativos |
 | `2/2` | T/T | Homocigoto para el segundo alelo alternativo |
-
-El separador `/` indica que el genotipo no está faseado. El separador `|` indica que está faseado: se conoce la asignación de los alelos a los haplotipos.
-
-#### Frecuencias alélicas y probabilidades de genotipos
-
-Supongamos una población con dos alelos:
-
-- Frecuencia del alelo **A**: p = 0,7.
-- Frecuencia del alelo **G**: q = 0,3.
-- Por tanto, **p + q = 1**.
-
-Bajo equilibrio de Hardy–Weinberg, las probabilidades esperadas de los genotipos son:
-
-| Genotipo | Cálculo | Probabilidad esperada |
-|---|---|---|
-| A/A | p² = 0,7 × 0,7 | 0,49 = 49 % |
-| A/G | 2pq = 2 × 0,7 × 0,3 | 0,42 = 42 % |
-| G/G | q² = 0,3 × 0,3 | 0,09 = 9 % |
-
-Estas son probabilidades poblacionales esperadas bajo ese modelo, no probabilidades de que el genotipo asignado a un individuo sea correcto.
-
-#### Probabilidades de genotipo en un VCF
-
-Algunos programas incluyen el campo **GP**, que expresa las probabilidades estimadas de los genotipos para cada individuo.
-
-Ejemplo para **REF = A** y **ALT = G**:
-
-```text
-FORMAT  Individuo1
-GT:GP   0/1:0.02,0.95,0.03
-```
-
-En este sitio bialélico diploide, los valores de GP corresponden, en orden, a:
-
-| Genotipo | Probabilidad estimada |
-|---|---|
-| `0/0` — A/A | 0,02 = 2 % |
-| `0/1` — A/G | 0,95 = 95 % |
-| `1/1` — G/G | 0,03 = 3 % |
-
-El genotipo asignado es **A/G**, el de mayor probabilidad. El campo GP es opcional y depende del programa y del modelo utilizados.
 
 ### Esquema general
 
@@ -153,4 +130,3 @@ Control de calidad y limpieza
 ```
 
 **Compresión:** las extensiones `.fasta.gz`, `.fq.gz` y `.vcf.gz` indican archivos comprimidos. La compresión no cambia el tipo de información que contienen.
-
