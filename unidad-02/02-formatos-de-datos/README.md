@@ -1,8 +1,10 @@
 
 
+# Formatos y características de los datos genómicos
 
+## 
 
-## 2. Genomas de referencia, estructuras y preparación para análisis
+## Genomas de referencia, estructuras y preparación para análisis
 
 [Entramos a la base de datos de genomas de referencia de NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/)
 
