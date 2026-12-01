@@ -10,6 +10,7 @@
 
 ![Estructura](esquema_cromosomas.svg)
 
+
 *Esquema didáctico con tamaños y posiciones simulados.
 No corresponde a una especie real.*
 
