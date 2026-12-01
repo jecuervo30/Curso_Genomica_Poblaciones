@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880">
+<rect width="1200" height="880" fill="#f7fafc"/>
+<style>text{font-family:Arial,sans-serif;fill:#17324d}.title{font-size:30px;font-weight:bold}.sub{font-size:18px}.label{font-size:20px;font-weight:bold}.small{font-size:16px}</style>
+<text x="55" y="58" class="title">Del cromosoma a la estructura de un gen</text>
+<text x="55" y="92" class="sub">Ejemplo didáctico con tamaños y posiciones simulados</text>
+<text x="55" y="145" class="label">1. Cromosomas: moléculas de ADN de distinta longitud</text>
+<text x="55" y="198" class="label">Chr1</text>
+<rect x="150" y="176" width="700" height="28" rx="14" fill="#287c8e"/>
+<text x="865" y="197" class="sub">100 Mb</text>
+<rect x="262.0" y="175" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="388.0" y="175" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="549.0" y="175" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="703.0" y="175" width="9" height="30" rx="2" fill="#e6ad38"/>
+<text x="55" y="261" class="label">Chr2</text>
+<rect x="150" y="239" width="560" height="28" rx="14" fill="#419b91"/>
+<text x="725" y="260" class="sub">80 Mb</text>
+<rect x="239.60000000000002" y="238" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="340.4" y="238" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="469.2" y="238" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="592.4000000000001" y="238" width="9" height="30" rx="2" fill="#e6ad38"/>
+<text x="55" y="324" class="label">Chr3</text>
+<rect x="150" y="302" width="420" height="28" rx="14" fill="#6688ba"/>
+<text x="585" y="323" class="sub">60 Mb</text>
+<rect x="217.2" y="301" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="292.8" y="301" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="389.4" y="301" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="481.8" y="301" width="9" height="30" rx="2" fill="#e6ad38"/>
+<text x="55" y="387" class="label">Chr4</text>
+<rect x="150" y="365" width="280" height="28" rx="14" fill="#8b78b4"/>
+<text x="445" y="386" class="sub">40 Mb</text>
+<rect x="194.8" y="364" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="245.2" y="364" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="309.6" y="364" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="371.20000000000005" y="364" width="9" height="30" rx="2" fill="#e6ad38"/>
+<rect x="150" y="434" width="16" height="16" fill="#e6ad38"/><text x="178" y="448" class="small">Genes representados de forma esquemática; no están a escala.</text>
+<text x="55" y="505" class="label">2. Ampliación de una región: un gen de 12 kb</text>
+<text x="150" y="539" class="small">Chr1: 20.000.001–20.012.000 pb · hebra positiva (+)</text>
+<line x1="150" y1="605" x2="1050" y2="605" stroke="#708497" stroke-width="4"/>
+<path d="M 150 566 H 1040 l -12 -7 m 12 7 l -12 7" fill="none" stroke="#17324d" stroke-width="2"/>
+<text x="505" y="555" class="small">Dirección de transcripción</text>
+<rect x="150" y="585" width="135" height="40" rx="3" fill="#287c8e"/>
+<text x="217.5" y="652" text-anchor="middle" class="small">Exón 1</text>
+<rect x="510" y="585" width="90" height="40" rx="3" fill="#287c8e"/>
+<text x="555.0" y="652" text-anchor="middle" class="small">Exón 2</text>
+<rect x="870" y="585" width="180" height="40" rx="3" fill="#287c8e"/>
+<text x="960.0" y="652" text-anchor="middle" class="small">Exón 3</text>
+<text x="395" y="594" text-anchor="middle" class="small">Intrón 1</text>
+<text x="735" y="594" text-anchor="middle" class="small">Intrón 2</text>
+<text x="55" y="712" class="label">3. ¿Cómo se representa esta información en los archivos?</text>
+<text x="70" y="747" class="sub">FASTA: identificadores y secuencias de ADN de cromosomas, scaffolds o contigs.</text>
+<text x="70" y="778" class="sub">GFF3 / GTF: coordenadas y anotaciones de genes, transcritos y exones.</text>
+<text x="70" y="809" class="sub">VCF: posiciones de variantes y genotipos de los individuos.</text>
+<text x="55" y="851" class="small">1 Mb = 1.000.000 pb · 1 kb = 1.000 pb · Ilustración simulada; no corresponde a una especie real.</text>
+</svg>
