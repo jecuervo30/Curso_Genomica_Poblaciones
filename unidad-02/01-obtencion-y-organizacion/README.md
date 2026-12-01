@@ -81,7 +81,7 @@ fastq-dump --stdout -X 2 SRR390728
 
 ### 3. Realizar una descarga de prueba
 
-Sustituir `SRRXXXXXXX` por la accesión de un experimento disponible en SRA. Este comando exporta como máximo los primeros 1.000 registros.
+Sustituir `SRRXXXXXXX` por la accesión de un experimento disponible en SRA. Este comando exporta como máximo los primeros 1.000 registros (1.000 lecturas R1 y 1.000 lecturas R2). NOTA: Para exportar el registro completo, ejecutar el comando sin --maxSpotId
 
 ```bash
 mkdir -p fastq_prueba
@@ -106,31 +106,6 @@ gzip -t fastq_prueba/*.fastq.gz
 ```
 
 Si `gzip -t` termina sin errores, los archivos superan la comprobación de integridad gzip. Esto no verifica la calidad biológica de las lecturas.
-
-### 4. Descargar todas las lecturas
-
-Para exportar el registro completo, ejecutar el comando sin `--maxSpotId`:
-
-```bash
-mkdir -p fastq_completos
-
-fastq-dump \
-    --gzip \
-    --defline-seq '@$sn[_$rn]/$ri' \
-    --read-filter pass \
-    --split-3 \
-    --outdir fastq_completos \
-    SRRXXXXXXX \
-    > fastq_completos/descarga.log 2>&1
-```
-
-Seguir el progreso:
-
-```bash
-tail -f fastq_completos/descarga.log
-```
-
-Pulsar `Ctrl+C` para salir de `tail`; esto no detiene la descarga.
 
 ### Opciones utilizadas
 
