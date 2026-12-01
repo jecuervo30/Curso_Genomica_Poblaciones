@@ -20,7 +20,7 @@ mkdir Curso_PopGenomica
 
 cd Curso_PopGenomica
 
-mkdir 01_datos_crudos 02_referencia 03_control_calidad 04_lecturas_limpias 05_alineamientos 06_variantes 07_variantes_filtradas 08_matrices 09_PCA 10_ADMIXTURE 11_FST scripts
+mkdir 01_datos_crudos 02_referencia 03_control_calidad 04_lecturas_limpias 05_alineamientos 06_variantes 07_variantes_filtradas 08_matrices 09_PCA 10_ADMIXTURE 11_FST scripts software
 
 - Desde la carpeta 01_datos_crudos descargaremos los siguientes archivos:
 
@@ -42,8 +42,7 @@ NCBI proporciona **SRA Toolkit**, un conjunto de herramientas para acceder a los
 Los siguientes comandos instalan SRA Toolkit 3.4.1 en **Ubuntu Linux de 64 bits**, sin permisos de administrador.
 
 ```bash
-mkdir -p "$HOME/software"
-cd "$HOME/software"
+cd software"
 
 wget https://ftp-trace.ncbi.nlm.nih.gov/sra/sdk/3.4.1/sratoolkit.3.4.1-ubuntu64.tar.gz
 
