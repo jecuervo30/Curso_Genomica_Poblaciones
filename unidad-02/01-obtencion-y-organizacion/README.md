@@ -73,7 +73,8 @@ Para otras distribuciones o sistemas operativos, consultar la [documentación of
 
 ### 2. Comprobar el acceso a SRA
 
-Este ejemplo descarga y muestra únicamente dos registros de una accesión pública:
+Este ejemplo descarga y muestra únicamente dos registros de una accesión pública. NOTA: --stdout: muestra el resultado en la terminal, sin crear un archivo FASTQ.
+-X 2: limita la extracción a los dos primeros registros de SRA, llamados:
 
 ```bash
 fastq-dump --stdout -X 2 SRR390728
