@@ -17,6 +17,8 @@ Aquí analizaremos un par de genomas a baja cobertura de un caracol cono de Cabo
 - Antes de descargarlos, crearemos la estructura de las carpetas del pipeline. Primero abriremos una ventada de comandos he iremos a la carpeta /home (cd ~)
 
 ```bash
+cd ~
+
 mkdir Curso_PopGenomica
 
 cd Curso_PopGenomica
