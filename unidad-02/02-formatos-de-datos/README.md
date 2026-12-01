@@ -6,6 +6,17 @@
 
 ## Genomas de referencia, estructuras y preparación para análisis
 
+
+
+![Estructura](esquema_cromosomas.svg)
+
+*Esquema didáctico con tamaños y posiciones simulados.
+No corresponde a una especie real.*
+
+- **FASTA:** contiene las secuencias de ADN.
+- **GFF3/GTF:** describe las coordenadas y anotaciones de genes y exones.
+- **VCF:** contiene las variantes genéticas y los genotipos.
+
 [Entramos a la base de datos de genomas de referencia de NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/)
 
 - Ahí tendremos un buscador por nombres taxonómicos, género, familia and so on..
