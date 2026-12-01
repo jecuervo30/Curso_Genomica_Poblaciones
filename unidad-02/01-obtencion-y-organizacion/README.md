@@ -48,7 +48,7 @@ NCBI proporciona **SRA Toolkit**, un conjunto de herramientas para acceder a los
 Los siguientes comandos instalan SRA Toolkit 3.4.1 en **Ubuntu Linux de 64 bits**, sin permisos de administrador.
 
 ```bash
-cd software"
+cd software
 
 wget https://ftp-trace.ncbi.nlm.nih.gov/sra/sdk/3.4.1/sratoolkit.3.4.1-ubuntu64.tar.gz
 
