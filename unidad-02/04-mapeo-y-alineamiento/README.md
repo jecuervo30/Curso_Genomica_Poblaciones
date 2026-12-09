@@ -143,6 +143,39 @@ minimap2 -t 4 -ax sr \
 | `-x sr` | Utiliza la configuración para lecturas cortas pareadas. |
 | `>` | Guarda la salida en el archivo indicado. |
 
+
+### ALTERNATIVO ### Alinear las lecturas y guardar únicamente las alineadas
+
+Alineamos las lecturas limpias de **CV1122** contra el cromosoma seleccionado. La opción `--sam-hit-only` evita guardar las lecturas que no se alinean.
+
+Ejecutamos desde la carpeta principal del proyecto:
+
+```bash
+minimap2 -t 4 -ax sr --sam-hit-only \
+    02_referencia/chromosome1.mmi \
+    04_lecturas_limpias/CV1122_trimmed_R1.fq.gz \
+    04_lecturas_limpias/CV1122_trimmed_R2.fq.gz \
+    > 05_alineamientos/CV1122.sam
+```
+
+| Parámetro o archivo | Qué hace |
+|---|---|
+| `minimap2` | Alinea las lecturas contra la referencia. |
+| `-t 4` | Utiliza cuatro hilos de alineamiento. |
+| `-a` | Genera la salida en formato SAM. |
+| `-x sr` | Utiliza la configuración para lecturas cortas pareadas. `-ax sr` combina `-a` y `-x sr`. |
+| `--sam-hit-only` | Omite de la salida las lecturas no alineadas —*unmapped*—. |
+| `chromosome1.mmi` | Índice de la referencia, preparado previamente para lecturas cortas. |
+| `CV1105_trimmed_R1.fq.gz` | Lecturas limpias R1. |
+| `CV1105_trimmed_R2.fq.gz` | Lecturas limpias R2. |
+| `>` | Guarda la salida en `05_alineamientos/CV1105.sam`. |
+
+Si solo una lectura de una pareja se alinea, se conserva esa lectura y se omite la no alineada.
+
+Este paso todavía no excluye alineamientos de baja calidad, secundarios o suplementarios. Los filtraremos posteriormente.
+
+[Documentación de minimap2](https://lh3.github.io/minimap2/minimap2.html)
+
 ### 8. Ordenar el alineamiento y guardarlo en BAM
 
 ```bash
