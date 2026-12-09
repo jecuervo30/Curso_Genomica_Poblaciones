@@ -33,9 +33,9 @@ mkdir 01_datos_crudos 02_referencia 03_control_calidad 04_lecturas_limpias 05_al
 ```bash
 cd 01_datos_crudos
 
-wget -O CV1105_1.fastq.gz link1
+wget -O CV1105_1.fastq.gz “link1"
 
-wget -O CV1105_2.fastq.gz link1
+wget -O CV1105_2.fastq.gz "link1"
 ```
 
 ## Descargar archivos FASTQ desde NCBI SRA
