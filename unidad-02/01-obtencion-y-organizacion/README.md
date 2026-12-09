@@ -29,8 +29,7 @@ mkdir 01_datos_crudos 02_referencia 03_control_calidad 04_lecturas_limpias 05_al
 - Desde la carpeta 01_datos_crudos descargaremos los siguientes archivos:
 
 - [CV1105 *Conus crotchii* de Boavista archivo fastq R1](https://www.dropbox.com/scl/fi/izopj7ly8jsfcww0bhb58/CV1105_1.fastq.gz?rlkey=15y636pw7gf0x32xtuotvftw0&st=pig8com7&dl=0)
-- [CV1105 *Conus crotchii* de Boavista archivo fasta R2]([https://www.dropbox.com/scl/fi/485o9u8i20hbx1mvpd0lw/CV1104_2.fastq.gz?rlkey=euu1vfzgyg2pa9k0f9i6i1v0b&st=h300mv9y&dl=0](https://www.dropbox.com/scl/fi/exv2t6753vqs3b2ewdxv9/CV1105_2.fastq.gz?rlkey=4mg1rchybzatlb71mlp4skow3&st=erbj4x90&dl=0)
-
+- [CV1105 *Conus crotchii* de Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/exv2t6753vqs3b2ewdxv9/CV1105_2.fastq.gz?rlkey=4mg1rchybzatlb71mlp4skow3&st=erbj4x90&dl=0)
 ```bash
 cd 01_datos_crudos
 
