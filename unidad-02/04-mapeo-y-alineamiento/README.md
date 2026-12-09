@@ -171,3 +171,27 @@ Mostramos el informe:
 ```bash
 cat 05_alineamientos/CV1105_flagstat.txt
 ```
+
+### 10. Calcular la cobertura media del alineamiento
+
+La cobertura indica cuántas lecturas cubren una posición del genoma. Calculamos su promedio para todo el cromosoma, incluyendo las posiciones sin lecturas:
+
+```bash
+samtools depth -aa 05_alineamientos/CV1105_sorted.bam | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media:", suma/posiciones, "X"}'
+```
+
+| Elemento | Qué hace |
+|---|---|
+| `samtools depth` | Calcula la profundidad de lectura en cada posición. |
+| `-aa` | Incluye todas las posiciones, también las de cobertura cero. |
+| `suma+=$3` | Suma las profundidades de la tercera columna. |
+| `posiciones++` | Cuenta las posiciones analizadas. |
+| `suma/posiciones` | Calcula la cobertura media. |
+
+Por ejemplo:
+
+```text
+Cobertura media: 12.5 X
+```
+
+Esto significa que cada posición está cubierta, en promedio, por **12,5 lecturas**. Algunas posiciones pueden tener más cobertura y otras menos, incluso cero.
