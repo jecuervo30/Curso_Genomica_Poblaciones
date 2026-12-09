@@ -38,6 +38,10 @@ wget -O CV1105_1.fastq.gz “link1"
 wget -O CV1105_2.fastq.gz "link1"
 ```
 
+– [CV1122 *Conus teodorae* de Boavista archivo fasta R1](https://www.dropbox.com/scl/fi/xv5pq91q3qbp0fpqs4rtg/CV1122_1.fastq.gz?rlkey=q284obakhzda8sf2zc39wrp7o&st=j52lsmtt&dl=0)
+
+– [CV1122 *Conus teodorae* de Boavista archivo fasta R2](https://www.dropbox.com/scl/fi/lse4o39x3h1qkd4caxp69/CV1122_2.fastq.gz?rlkey=qe2dp3zlp3yuzmm9m6uga4goj&st=30kqpwa7&dl=0)
+
 ## Descargar archivos FASTQ desde NCBI SRA
 
 NCBI proporciona **SRA Toolkit**, un conjunto de herramientas para acceder a los datos del repositorio **Sequence Read Archive (SRA)** y convertirlos a formato FASTQ.
