@@ -133,7 +133,7 @@ minimap2 -t 4 -ax sr \
     02_referencia/chromosome1.mmi \
     04_lecturas_limpias/CV1105_trimmed_R1.fq.gz \
     04_lecturas_limpias/CV1105_trimmed_R2.fq.gz \
-    > 05_alineamientos/CV1105.sam
+    > CV1105.sam
 ```
 
 | Parámetro | Qué hace |
