@@ -116,6 +116,23 @@ samtools view -b -q 20 -f 2 -F 3844 \
 
 **MAPQ evalúa la confianza en la ubicación de una lectura. Es diferente de la calidad de sus bases.**
 
+### ¿Qué significa `-F 3844`?
+
+Excluye los alineamientos que tengan **al menos una** de las siguientes marcas:
+
+| Marca —flag— | Valor | Qué excluye |
+|---|---:|---|
+| `UNMAP` | 4 | Lectura sin alinear. |
+| `SECONDARY` | 256 | Alineamiento alternativo de una lectura. |
+| `QCFAIL` | 512 | Lectura marcada como fallida en el control de calidad. |
+| `DUP` | 1024 | Lectura marcada como duplicada. |
+| `SUPPLEMENTARY` | 2048 | Alineamiento de un segmento adicional de una lectura dividida. |
+| **Suma** | **3844** | **4 + 256 + 512 + 1024 + 2048** |
+
+**Basta con tener una de estas marcas para quedar excluido.** No es necesario tenerlas todas.
+
+`-F 3844` utiliza las marcas existentes en el BAM: no identifica duplicados ni evalúa por sí mismo la calidad de las bases o del mapeo.
+
 ## 4. Crear los índices
 
 ```bash
