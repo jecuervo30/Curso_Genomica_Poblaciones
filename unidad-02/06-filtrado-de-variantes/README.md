@@ -13,7 +13,7 @@ Utilizaremos estos archivos:
 
 El VCF tiene procesamiento previo. Lo utilizaremos como matriz inicial de la práctica y conservaremos el original.
 
-La BED contiene las regiones que queremos conservar: sin repeticiones y con buena mapeabilidad. Debe corresponder al mismo ensamblaje utilizado para generar el VCF.
+La [BED](https://www.dropbox.com/scl/fi/dx17t9lcra2botcum2pso/Iricinus_Scaffold_14_noRepeats_goodMappability.bed?rlkey=pjvpo3i807e19c6ehz6i6hb8o&st=ztetpmkr&dl=0) contiene las regiones que queremos conservar: sin repeticiones y con buena mapeabilidad. Debe corresponder al mismo ensamblaje utilizado para generar el VCF.
 
 ## ¿Qué vamos a filtrar?
 
