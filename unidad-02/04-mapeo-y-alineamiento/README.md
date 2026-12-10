@@ -194,13 +194,9 @@ Creamos los índices de los BAM:
 samtools index 05_alineamientos/CV1105_sorted.bam
 ```
 
-[Archivo cram CV1105](https://www.dropbox.com/scl/fi/4msfdwd3cb6jvtwwzuib4/CV1105.sorted.cram?rlkey=pgmu1a4ekhfo6my5oncwkczns&st=z5clrexf&dl=0)
-
 ```bash
 samtools index 05_alineamientos/CV1122_sorted.bam
 ```
-
-[Archivo cram CV1122](https://www.dropbox.com/scl/fi/xtg8dk0y83u26q4lfbud5/CV1122.sorted.cram?rlkey=k4j49gc7h5euu8867y1zyg84u&st=e7vwd0n4&dl=0)
 
 Se generan los archivos:
 
@@ -230,12 +226,17 @@ samtools view -@ 4 -C \
     05_alineamientos/CV1105_sorted.bam
 ```
 
+[Archivo cram CV1105](https://www.dropbox.com/scl/fi/4msfdwd3cb6jvtwwzuib4/CV1105.sorted.cram?rlkey=pgmu1a4ekhfo6my5oncwkczns&st=z5clrexf&dl=0)
+
 ```bash
 samtools view -@ 4 -C \
     -T 02_referencia/chromosome1.fna \
     -o 05_alineamientos/CV1122_sorted.cram \
     05_alineamientos/CV1122_sorted.bam
 ```
+
+[Archivo cram CV1122](https://www.dropbox.com/scl/fi/xtg8dk0y83u26q4lfbud5/CV1122.sorted.cram?rlkey=k4j49gc7h5euu8867y1zyg84u&st=e7vwd0n4&dl=0)
+
 
 | Parámetro | Qué hace |
 |---|---|
