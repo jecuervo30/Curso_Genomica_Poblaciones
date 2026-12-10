@@ -84,13 +84,13 @@ samtools faidx genoma_renombrado.fna
 Extraemos el cromosoma:
 
 ```bash
-samtools faidx genoma_renombrado.fna chromosome1 > chromosome1.fna
+samtools faidx genoma_renombrado.fna chromosome35 > chromosome35.fna
 ```
 
 Comprobamos su nombre y longitud:
 
 ```bash
-seqkit fx2tab -n -i -l chromosome1.fna
+seqkit fx2tab -n -i -l chromosome35.fna
 ```
 
 Creamos su índice FASTA:
@@ -98,6 +98,10 @@ Creamos su índice FASTA:
 ```bash
 samtools faidx chromosome1.fna
 ```
+
+[Referencia chromosome35](https://www.dropbox.com/scl/fi/bu5mw794v15ns5k6i5rhl/chromosome35.fna?rlkey=rrfn3hml6xeo6cxeublbdlcue&st=sh9e52zq&dl=0)
+
+[Indice chromosome35](https://www.dropbox.com/scl/fi/bu5mw794v15ns5k6i5rhl/chromosome35.fna?rlkey=rrfn3hml6xeo6cxeublbdlcue&st=spz5xmt2&dl=0)
 
 ### 6. Preparar la referencia para minimap2
 
