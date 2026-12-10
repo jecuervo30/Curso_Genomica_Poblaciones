@@ -195,18 +195,18 @@ samtools sort -@ 4 \
 Creamos los índices de los BAM:
 
 ```bash
-samtools index 05_alineamientos/CV1105_sorted.bam
+samtools index CV1105_sorted.bam
 ```
 
 ```bash
-samtools index 05_alineamientos/CV1122_sorted.bam
+samtools index CV1122_sorted.bam
 ```
 
 Se generan los archivos:
 
 ```text
-CV1105_sorted.bam.bai
-CV1122_sorted.bam.bai
+CV1105.sorted.bam.bai
+CV1122.sorted.bam.bai
 ```
 
 Los índices permiten acceder rápidamente a una región sin recorrer todo el archivo.
@@ -225,7 +225,7 @@ Convertimos los BAM ordenados:
 
 ```bash
 samtools view -@ 4 -C \
-    -T 02_referencia/chromosome1.fna \
+    -T 02_referencia/chromosome35.fna \
     -o 05_alineamientos/CV1105_sorted.cram \
     05_alineamientos/CV1105_sorted.bam
 ```
@@ -234,7 +234,7 @@ samtools view -@ 4 -C \
 
 ```bash
 samtools view -@ 4 -C \
-    -T 02_referencia/chromosome1.fna \
+    -T 02_referencia/chromosome35.fna \
     -o 05_alineamientos/CV1122_sorted.cram \
     05_alineamientos/CV1122_sorted.bam
 ```
@@ -306,36 +306,54 @@ samtools view -c -T 02_referencia/chromosome35.fna CV1105.sorted.cram
 ```
 
 ```bash
-samtools view -c -T 02_referencia/chromosome1.fna CV1122.sorted.cram
+samtools view -c -T 02_referencia/chromosome35.fna CV1122.sorted.cram
 ```
 
 Comparamos los recuentos con los BAM correspondientes:
 
 ```bash
-samtools view -c 05_alineamientos/CV1105_sorted.bam
+samtools view -c CV1105.sorted.bam
 ```
 
 ```bash
-samtools view -c 05_alineamientos/CV1122_sorted.bam
+samtools view -c CV1122.sorted.bam
 ```
 
-Cada BAM y su CRAM deben tener el mismo número de registros de alineamiento. Conservamos los originales durante la práctica.
+### 11. Contar los registros de alineamiento
+
+Utilizamos la referencia del cromosoma 35, con su índice `.fai` ya creado.
+
+```bash
+samtools view -c \
+    -T 02_referencia/chromosome35.fna \
+    05_alineamientos/CV1105_sorted.cram
+```
+
+```bash
+samtools view -c \
+    -T 02_referencia/chromosome35.fna \
+    05_alineamientos/CV1122_sorted.cram
+```
+
+El resultado indica el número de registros de alineamiento de cada archivo.
 
 ### 12. Obtener estadísticas del alineamiento
 
-Utilizamos los BAM ordenados para generar los informes:
-
 ```bash
-samtools flagstat 05_alineamientos/CV1105_sorted.bam \
+samtools flagstat \
+    --input-fmt-option reference=02_referencia/chromosome35.fna \
+    05_alineamientos/CV1105_sorted.cram \
     > 05_alineamientos/CV1105_flagstat.txt
 ```
 
 ```bash
-samtools flagstat 05_alineamientos/CV1122_sorted.bam \
+samtools flagstat \
+    --input-fmt-option reference=02_referencia/chromosome35.fna \
+    05_alineamientos/CV1122_sorted.cram \
     > 05_alineamientos/CV1122_flagstat.txt
 ```
 
-Mostramos los resultados:
+Mostramos los informes:
 
 ```bash
 cat 05_alineamientos/CV1105_flagstat.txt
@@ -345,40 +363,53 @@ cat 05_alineamientos/CV1105_flagstat.txt
 cat 05_alineamientos/CV1122_flagstat.txt
 ```
 
-**Los porcentajes de ambas muestras tienen denominadores diferentes:** CV1105 conserva las lecturas no alineadas, mientras que CV1122 las omitió. Por ello, no debemos comparar directamente sus porcentajes de mapeo como si se hubieran generado de la misma manera.
+`flagstat` resume los registros alineados, secundarios, suplementarios, duplicados y las categorías de parejas.
 
-### 13. Calcular la cobertura media del alineamiento
+Si se omitieron las lecturas no alineadas mediante `--sam-hit-only`, estas no aparecen en el informe.
 
-Calculamos la profundidad media sobre todo el cromosoma, incluyendo las posiciones sin lecturas:
+### 13. Calcular la cobertura media del cromosoma 35
+
+Incluimos todas las posiciones del cromosoma, también las que tienen cobertura cero.
+
+#### CV1105
 
 ```bash
-samtools depth -aa 05_alineamientos/CV1105_sorted.bam \
-    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1105:", suma/posiciones, "X"}'
+samtools depth -aa \
+    --input-fmt-option reference=02_referencia/chromosome35.fna \
+    05_alineamientos/CV1105_sorted.cram \
+    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1105:", suma/posiciones, "X"}' \
+    > 05_alineamientos/CV1105_cobertura_media.txt
+```
+
+#### CV1122
+
+```bash
+samtools depth -aa \
+    --input-fmt-option reference=02_referencia/chromosome35.fna \
+    05_alineamientos/CV1122_sorted.cram \
+    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1122:", suma/posiciones, "X"}' \
+    > 05_alineamientos/CV1122_cobertura_media.txt
+```
+
+Mostramos los resultados:
+
+```bash
+cat 05_alineamientos/CV1105_cobertura_media.txt
 ```
 
 ```bash
-samtools depth -aa 05_alineamientos/CV1122_sorted.bam \
-    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1122:", suma/posiciones, "X"}'
+cat 05_alineamientos/CV1122_cobertura_media.txt
 ```
 
 | Elemento | Qué hace |
 |---|---|
-| `samtools depth` | Calcula la profundidad de lectura en cada posición. |
 | `-aa` | Incluye todas las posiciones, también las de cobertura cero. |
-| `suma+=$3` | Suma las profundidades de la tercera columna. |
+| `reference=02_referencia/chromosome35.fna` | Indica la referencia usada para crear los CRAM. |
+| `suma+=$3` | Suma la profundidad de cada posición. |
 | `posiciones++` | Cuenta las posiciones analizadas. |
 | `suma/posiciones` | Calcula la cobertura media. |
 
-Por ejemplo:
-
-```text
-Cobertura media CV1105: 12.5 X
-```
-
-Cada posición está cubierta, en promedio, por **12,5 lecturas**. Algunas posiciones pueden tener más cobertura y otras menos, incluso cero.
-
-Esta es una evaluación inicial, antes de aplicar los filtros posteriores de calidad de alineamiento y profundidad.
-
+Por ejemplo, una cobertura media de **12,5 X** significa que cada posición está cubierta, en promedio, por 12,5 lecturas.
 ### Documentación
 
 - [minimap2](https://lh3.github.io/minimap2/minimap2.html)
