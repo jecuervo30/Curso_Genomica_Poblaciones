@@ -290,11 +290,11 @@ CRAM ordenado e indexado
 Realizamos una comprobación rápida de sus cabeceras y del final de los archivos:
 
 ```bash
-samtools quickcheck -v 05_alineamientos/CV1105_sorted.cram
+samtools quickcheck -v CV1105.sorted.cram
 ```
 
 ```bash
-samtools quickcheck -v 05_alineamientos/CV1122_sorted.cram
+samtools quickcheck -v CV1122.sorted.cram
 ```
 
 Si no muestran mensajes y terminan correctamente, pasan esta comprobación básica. Este comando no revisa todos los registros internos.
@@ -302,15 +302,11 @@ Si no muestran mensajes y terminan correctamente, pasan esta comprobación bási
 También podemos leer completamente los CRAM con su referencia y contar sus registros:
 
 ```bash
-samtools view -c \
-    -T 02_referencia/chromosome1.fna \
-    05_alineamientos/CV1105_sorted.cram
+samtools view -c -T 02_referencia/chromosome35.fna CV1105.sorted.cram
 ```
 
 ```bash
-samtools view -c \
-    -T 02_referencia/chromosome1.fna \
-    05_alineamientos/CV1122_sorted.cram
+samtools view -c -T 02_referencia/chromosome1.fna CV1122.sorted.cram
 ```
 
 Comparamos los recuentos con los BAM correspondientes:
