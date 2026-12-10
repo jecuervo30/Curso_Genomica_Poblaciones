@@ -309,28 +309,16 @@ samtools view -c -T 02_referencia/chromosome35.fna CV1105.sorted.cram
 samtools view -c -T 02_referencia/chromosome35.fna CV1122.sorted.cram
 ```
 
-Comparamos los recuentos con los BAM correspondientes:
-
-```bash
-samtools view -c CV1105.sorted.bam
-```
-
-```bash
-samtools view -c CV1122.sorted.bam
-```
-
 ### 12. Contar los registros de alineamiento
 
 Utilizamos la referencia del cromosoma 35, con su índice `.fai` ya creado.
 
 ```bash
-samtools view -c \
-    -T 02_referencia/chromosome35.fna CV1105.sorted.cram
+samtools view -c -T 02_referencia/chromosome35.fna CV1105.sorted.cram
 ```
 
 ```bash
-samtools view -c \
-    -T 02_referencia/chromosome35.fna CV1122.sorted.cram
+samtools view -c -T 02_referencia/chromosome35.fna CV1122.sorted.cram
 ```
 
 El resultado indica el número de registros de alineamiento de cada archivo.
@@ -338,8 +326,7 @@ El resultado indica el número de registros de alineamiento de cada archivo.
 ### 13. Obtener estadísticas del alineamiento
 
 ```bash
-samtools flagstat \
-    --input-fmt-option reference=02_referencia/chromosome35.fna 05_alineamientos/CV1105.sorted.cram > 05_alineamientos/CV1105_flagstat.txt
+samtools flagstat --input-fmt-option reference=02_referencia/chromosome35.fna 05_alineamientos/CV1105.sorted.cram > 05_alineamientos/CV1105_flagstat.txt
 ```
 
 ```bash
