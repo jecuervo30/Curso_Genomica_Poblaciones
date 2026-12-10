@@ -4,7 +4,7 @@
 
 ## Diapositivas de las clases
 
-1. [Desarrollo histórico de la genética y la genómica de poblaciones](01-desarrollo-historico.pptx)
+1. [Desarrollo histórico de la genética y la genómica de poblaciones](https://www.dropbox.com/scl/fi/uv2dmxj6f5g2jvctgh99b/01-02_Historia.pdf?rlkey=zjbbu214d86j86yzvgatsga8c&st=ozupw0lf&dl=0)
 
 2. [De los marcadores moleculares a la secuenciación masiva y los datos genómicos](02-marcadores-y-secuenciacion.pptx)
 
