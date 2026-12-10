@@ -7,8 +7,8 @@ Ejecutamos todos los comandos desde la carpeta principal del proyecto.
 ## Archivos de entrada
 
 ```text
-05-alineamientos/CV1105_sorted.cram
-05-alineamientos/CV1122_sorted.cram
+05_alineamientos/CV1105_sorted.cram
+05_alineamientos/CV1122_sorted.cram
 ```
 
 Utilizaremos la referencia del cromosoma 35:
@@ -22,8 +22,8 @@ Su índice `.fai` ya está creado. Los CRAM originales se conservan.
 ## 1. Crear las carpetas de trabajo
 
 ```bash
-mkdir -p 05-alineamientos/temporales
-mkdir -p 05-alineamientos/filtrados
+mkdir -p 05_alineamientos/temporales
+mkdir -p 05_alineamientos/filtrados
 mkdir -p 06_variantes/mascaras
 ```
 
@@ -46,11 +46,11 @@ Las barras verticales `|` pasan la salida de un comando al siguiente. No necesit
 ```bash
 samtools view -u \
     -T 02_referencia/chromosome35.fna \
-    05-alineamientos/CV1105_sorted.cram \
-    | samtools sort -n -u -T 05-alineamientos/temporales/CV1105_nombre - \
+    05_alineamientos/CV1105_sorted.cram \
+    | samtools sort -n -u -T 05_alineamientos/temporales/CV1105_nombre - \
     | samtools fixmate -m -u - - \
-    | samtools sort -u -T 05-alineamientos/temporales/CV1105_coordenadas - \
-    | samtools markdup -u -s -f 05-alineamientos/filtrados/CV1105_duplicados.txt - - \
+    | samtools sort -u -T 05_alineamientos/temporales/CV1105_coordenadas - \
+    | samtools markdup -u -s -f 05_alineamientos/filtrados/CV1105_duplicados.txt - - \
     | samtools view -C \
         -T 02_referencia/chromosome35.fna \
         -o 05-alineamientos/temporales/CV1105_markdup.cram -
@@ -61,14 +61,14 @@ samtools view -u \
 ```bash
 samtools view -u \
     -T 02_referencia/chromosome35.fna \
-    05-alineamientos/CV1122_sorted.cram \
-    | samtools sort -n -u -T 05-alineamientos/temporales/CV1122_nombre - \
+    05_alineamientos/CV1122_sorted.cram \
+    | samtools sort -n -u -T 05_alineamientos/temporales/CV1122_nombre - \
     | samtools fixmate -m -u - - \
-    | samtools sort -u -T 05-alineamientos/temporales/CV1122_coordenadas - \
-    | samtools markdup -u -s -f 05-alineamientos/filtrados/CV1122_duplicados.txt - - \
+    | samtools sort -u -T 05_alineamientos/temporales/CV1122_coordenadas - \
+    | samtools markdup -u -s -f 05_alineamientos/filtrados/CV1122_duplicados.txt - - \
     | samtools view -C \
         -T 02_referencia/chromosome35.fna \
-        -o 05-alineamientos/temporales/CV1122_markdup.cram -
+        -o 05_alineamientos/temporales/CV1122_markdup.cram -
 ```
 
 | Comando o parámetro | Qué hace |
@@ -97,8 +97,8 @@ Excluimos lecturas no alineadas, alineamientos secundarios, suplementarios, dupl
 ```bash
 samtools view -C -q 20 -f 2 -F 3844 \
     -T 02_referencia/chromosome35.fna \
-    -o 05-alineamientos/filtrados/CV1105_filtrado.cram \
-    05-alineamientos/temporales/CV1105_markdup.cram
+    -o 05_alineamientos/filtrados/CV1105_filtrado.cram \
+    05_alineamientos/temporales/CV1105_markdup.cram
 ```
 
 ### CV1122
@@ -106,8 +106,8 @@ samtools view -C -q 20 -f 2 -F 3844 \
 ```bash
 samtools view -C -q 20 -f 2 -F 3844 \
     -T 02_referencia/chromosome35.fna \
-    -o 05-alineamientos/filtrados/CV1122_filtrado.cram \
-    05-alineamientos/temporales/CV1122_markdup.cram
+    -o 05_alineamientos/filtrados/CV1122_filtrado.cram \
+    05_alineamientos/temporales/CV1122_markdup.cram
 ```
 
 | Parámetro | Qué hace |
@@ -141,11 +141,11 @@ Excluye los alineamientos que tengan **al menos una** de estas marcas:
 ## 4. Crear los índices de los CRAM filtrados
 
 ```bash
-samtools index 05-alineamientos/filtrados/CV1105_filtrado.cram
+samtools index 05_alineamientos/filtrados/CV1105_filtrado.cram
 ```
 
 ```bash
-samtools index 05-alineamientos/filtrados/CV1122_filtrado.cram
+samtools index 05_alineamientos/filtrados/CV1122_filtrado.cram
 ```
 
 Se generan los índices:
@@ -162,25 +162,25 @@ Generamos los informes directamente desde los CRAM:
 ```bash
 samtools flagstat \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1105_filtrado.cram \
-    > 05-alineamientos/filtrados/CV1105_flagstat.txt
+    05_alineamientos/filtrados/CV1105_filtrado.cram \
+    > 05_alineamientos/filtrados/CV1105_flagstat.txt
 ```
 
 ```bash
 samtools flagstat \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1122_filtrado.cram \
-    > 05-alineamientos/filtrados/CV1122_flagstat.txt
+    05_alineamientos/filtrados/CV1122_filtrado.cram \
+    > 05_alineamientos/filtrados/CV1122_flagstat.txt
 ```
 
 Mostramos los resultados:
 
 ```bash
-cat 05-alineamientos/filtrados/CV1105_flagstat.txt
+cat 05_alineamientos/filtrados/CV1105_flagstat.txt
 ```
 
 ```bash
-cat 05-alineamientos/filtrados/CV1122_flagstat.txt
+cat 05_alineamientos/filtrados/CV1122_flagstat.txt
 ```
 
 ## 6. Calcular la cobertura media después del filtrado
@@ -192,9 +192,9 @@ Contamos únicamente bases con **calidad ≥ 20**, incluyendo las posiciones del
 ```bash
 samtools depth -aa -s -q 20 -Q 20 \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1105_filtrado.cram \
+    05_alineamientos/filtrados/CV1105_filtrado.cram \
     | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1105:", suma/posiciones, "X"}' \
-    > 05-alineamientos/filtrados/CV1105_cobertura_media.txt
+    > 05_alineamientos/filtrados/CV1105_cobertura_media.txt
 ```
 
 ### CV1122
@@ -202,19 +202,19 @@ samtools depth -aa -s -q 20 -Q 20 \
 ```bash
 samtools depth -aa -s -q 20 -Q 20 \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1122_filtrado.cram \
+    05_alineamientos/filtrados/CV1122_filtrado.cram \
     | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1122:", suma/posiciones, "X"}' \
-    > 05-alineamientos/filtrados/CV1122_cobertura_media.txt
+    > 05_alineamientos/filtrados/CV1122_cobertura_media.txt
 ```
 
 Mostramos los resultados:
 
 ```bash
-cat 05-alineamientos/filtrados/CV1105_cobertura_media.txt
+cat 05_alineamientos/filtrados/CV1105_cobertura_media.txt
 ```
 
 ```bash
-cat 05-alineamientos/filtrados/CV1122_cobertura_media.txt
+cat 05_alineamientos/filtrados/CV1122_cobertura_media.txt
 ```
 
 | Parámetro de `samtools depth` | Qué hace |
@@ -240,7 +240,7 @@ Creamos un BED por individuo a partir de su CRAM filtrado.
 ```bash
 samtools depth -aa -s -q 20 -Q 20 \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1105_filtrado.cram \
+    05_alineamientos/filtrados/CV1105_filtrado.cram \
     | awk 'BEGIN {OFS="\t"} $3>=5 && $3<=40 {print $1, $2-1, $2}' \
     | bedtools merge -i - \
     > 06_variantes/mascaras/CV1105_profundidad_5_40.bed
@@ -251,7 +251,7 @@ samtools depth -aa -s -q 20 -Q 20 \
 ```bash
 samtools depth -aa -s -q 20 -Q 20 \
     --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05-alineamientos/filtrados/CV1122_filtrado.cram \
+    05_alineamientos/filtrados/CV1122_filtrado.cram \
     | awk 'BEGIN {OFS="\t"} $3>=5 && $3<=40 {print $1, $2-1, $2}' \
     | bedtools merge -i - \
     > 06_variantes/mascaras/CV1122_profundidad_5_40.bed
