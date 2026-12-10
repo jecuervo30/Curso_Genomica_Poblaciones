@@ -115,7 +115,7 @@ bcftools view \
     -M 2 \
     -Oz \
     -o 07_variantes_filtradas/chr14_02_snps.vcf.gz \
-    07_variantes_filtradas/chr14_01_regiones.vcf.gz
+    07_variantes_filtradas/Iricinus_Scaffold_14_final.filtered_chr14_107.vcf.gz
 ```
 
 | Parámetro | Qué hace |
