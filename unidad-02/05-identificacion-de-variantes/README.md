@@ -7,8 +7,8 @@ Ejecutamos todos los comandos desde la carpeta principal del proyecto.
 ## Archivos de entrada
 
 ```text
-05_alineamientos/CV1105_sorted.cram
-05_alineamientos/CV1122_sorted.cram
+05_alineamientos/CV1105.sorted.cram
+05_alineamientos/CV1122.sorted.cram
 ```
 
 Utilizaremos la referencia del cromosoma 35:
@@ -46,7 +46,7 @@ Las barras verticales `|` pasan la salida de un comando al siguiente. No necesit
 ```bash
 samtools view -u \
     -T 02_referencia/chromosome35.fna \
-    05_alineamientos/CV1105_sorted.cram \
+    05_alineamientos/CV1105.sorted.cram \
     | samtools sort -n -u -T 05_alineamientos/temporales/CV1105_nombre - \
     | samtools fixmate -m -u - - \
     | samtools sort -u -T 05_alineamientos/temporales/CV1105_coordenadas - \
@@ -61,7 +61,7 @@ samtools view -u \
 ```bash
 samtools view -u \
     -T 02_referencia/chromosome35.fna \
-    05_alineamientos/CV1122_sorted.cram \
+    05_alineamientos/CV1122.sorted.cram \
     | samtools sort -n -u -T 05_alineamientos/temporales/CV1122_nombre - \
     | samtools fixmate -m -u - - \
     | samtools sort -u -T 05_alineamientos/temporales/CV1122_coordenadas - \
