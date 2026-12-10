@@ -2,7 +2,7 @@
 
 Aprender a evaluar y filtrar una matriz de variantes antes de estudiar la estructura poblacional mediante PCA y ADMIXTURE.
 
-Trabajaremos con 107 individuos de *Ixodes ricinus* y variantes del cromosoma `Iricinus_Scaffold_14`.
+Trabajaremos con 107 individuos de *Ixodes ricinus* y variantes del cromosoma [`Iricinus_Scaffold_14`](https://www.dropbox.com/scl/fi/5fvnc63hozwzzxuo8dm9v/Iricinus_Scaffold_14_final.filtered_chr14_107.vcf.gz?rlkey=8n90v04pyzenfa0zmicr6jmsn&st=l4k7wuck&dl=0)
 
 Utilizaremos estos archivos:
 
