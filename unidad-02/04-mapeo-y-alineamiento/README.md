@@ -112,9 +112,9 @@ minimap2 -x sr -d chromosome1.mmi chromosome1.fna
 | `-x sr` | Utiliza la configuración para lecturas cortas. |
 | `-d` | Guarda el índice de minimap2. |
 
-### 7. Alinear las lecturas limpias
+### 7. Alinear las lecturas limpias y generar archivos SAM
 
-Regresamos a la carpeta principal del proyecto:
+Regresamos desde `02_referencia` a la carpeta principal del proyecto:
 
 ```bash
 cd ..
@@ -126,6 +126,8 @@ Creamos la carpeta de alineamientos:
 mkdir -p 05_alineamientos
 ```
 
+#### Muestra CV1105
+
 Alineamos las lecturas pareadas contra el cromosoma seleccionado:
 
 ```bash
@@ -136,19 +138,9 @@ minimap2 -t 4 -ax sr \
     > 05_alineamientos/CV1105.sam
 ```
 
-| Parámetro | Qué hace |
-|---|---|
-| `-t 4` | Utiliza cuatro hilos de procesamiento. |
-| `-a` | Genera el alineamiento en formato SAM. |
-| `-x sr` | Utiliza la configuración para lecturas cortas pareadas. |
-| `>` | Guarda la salida en el archivo indicado. |
+#### Muestra CV1122: guardar únicamente las lecturas alineadas
 
-
-### ALTERNATIVO ### Alinear las lecturas y guardar únicamente las alineadas
-
-Alineamos las lecturas limpias de **CV1122** contra el cromosoma seleccionado. La opción `--sam-hit-only` evita guardar las lecturas que no se alinean.
-
-Ejecutamos desde la carpeta principal del proyecto:
+Para mostrar esta alternativa, añadimos `--sam-hit-only`, que omite las lecturas no alineadas.
 
 ```bash
 minimap2 -t 4 -ax sr --sam-hit-only \
@@ -158,25 +150,23 @@ minimap2 -t 4 -ax sr --sam-hit-only \
     > 05_alineamientos/CV1122.sam
 ```
 
-| Parámetro o archivo | Qué hace |
+| Parámetro | Qué hace |
 |---|---|
-| `minimap2` | Alinea las lecturas contra la referencia. |
 | `-t 4` | Utiliza cuatro hilos de alineamiento. |
 | `-a` | Genera la salida en formato SAM. |
-| `-x sr` | Utiliza la configuración para lecturas cortas pareadas. `-ax sr` combina `-a` y `-x sr`. |
-| `--sam-hit-only` | Omite de la salida las lecturas no alineadas —*unmapped*—. |
-| `chromosome1.mmi` | Índice de la referencia, preparado previamente para lecturas cortas. |
-| `CV1105_trimmed_R1.fq.gz` | Lecturas limpias R1. |
-| `CV1105_trimmed_R2.fq.gz` | Lecturas limpias R2. |
-| `>` | Guarda la salida en `05_alineamientos/CV1105.sam`. |
+| `-x sr` | Utiliza la configuración para lecturas cortas pareadas. |
+| `--sam-hit-only` | Omite las lecturas no alineadas. Se utiliza aquí para CV1122. |
+| `>` | Guarda la salida en el archivo indicado. |
 
-Si solo una lectura de una pareja se alinea, se conserva esa lectura y se omite la no alineada.
+**SAM** es un formato de texto que contiene los alineamientos y sus características.
 
-Este paso todavía no excluye alineamientos de baja calidad, secundarios o suplementarios. Los filtraremos posteriormente.
+En CV1122, si solo una lectura de una pareja se alinea, se conserva esa lectura y se omite la no alineada.
 
-[Documentación de minimap2](https://lh3.github.io/minimap2/minimap2.html)
+Estos comandos todavía no filtran por MAPQ, duplicación ni profundidad.
 
-### 8. Ordenar el alineamiento y guardarlo en BAM
+### 8. Convertir de SAM a BAM y ordenar por coordenada
+
+`samtools sort` permite realizar ambas operaciones en un solo comando:
 
 ```bash
 samtools sort -@ 4 \
@@ -184,33 +174,186 @@ samtools sort -@ 4 \
     05_alineamientos/CV1105.sam
 ```
 
-Este comando ordena los alineamientos por coordenada y los guarda en formato BAM comprimido.
+```bash
+samtools sort -@ 4 \
+    -o 05_alineamientos/CV1122_sorted.bam \
+    05_alineamientos/CV1122.sam
+```
 
-Creamos su índice:
+**BAM** almacena los alineamientos en formato binario comprimido. Los archivos quedan ordenados por su posición en la referencia.
+
+| Parámetro | Qué hace |
+|---|---|
+| `sort` | Ordena los alineamientos por coordenada. |
+| `-@ 4` | Utiliza cuatro hilos adicionales de procesamiento y compresión. |
+| `-o` | Indica el archivo de salida. |
+
+Creamos los índices de los BAM:
 
 ```bash
 samtools index 05_alineamientos/CV1105_sorted.bam
 ```
 
-### 9. Obtener estadísticas del alineamiento
+```bash
+samtools index 05_alineamientos/CV1122_sorted.bam
+```
+
+Se generan los archivos:
+
+```text
+CV1105_sorted.bam.bai
+CV1122_sorted.bam.bai
+```
+
+Los índices permiten acceder rápidamente a una región sin recorrer todo el archivo.
+
+### 9. Convertir de BAM a CRAM
+
+**CRAM** permite almacenar los alineamientos utilizando compresión basada en la referencia. Habitualmente ocupa menos espacio que BAM.
+
+Primero aseguramos que la referencia FASTA tenga su índice:
+
+```bash
+samtools faidx 02_referencia/chromosome1.fna
+```
+
+Convertimos los BAM ordenados:
+
+```bash
+samtools view -@ 4 -C \
+    -T 02_referencia/chromosome1.fna \
+    -o 05_alineamientos/CV1105_sorted.cram \
+    05_alineamientos/CV1105_sorted.bam
+```
+
+```bash
+samtools view -@ 4 -C \
+    -T 02_referencia/chromosome1.fna \
+    -o 05_alineamientos/CV1122_sorted.cram \
+    05_alineamientos/CV1122_sorted.bam
+```
+
+| Parámetro | Qué hace |
+|---|---|
+| `view` | Lee y convierte archivos de alineamiento. |
+| `-@ 4` | Utiliza cuatro hilos adicionales de compresión. |
+| `-C` | Genera la salida en formato CRAM. |
+| `-T` | Proporciona la referencia FASTA. |
+| `-o` | Indica el archivo CRAM de salida. |
+
+**La referencia para CRAM es `chromosome1.fna`, no el índice de minimap2 `chromosome1.mmi`.**
+
+Conservamos el FASTA exacto utilizado y su archivo `.fai`. No debemos sustituirlo por otra versión, cambiar sus secuencias o renombrarlas después.
+
+### 10. Crear los índices de los CRAM
+
+Como los BAM de entrada estaban ordenados por coordenada, los CRAM también lo están y pueden indexarse directamente:
+
+```bash
+samtools index 05_alineamientos/CV1105_sorted.cram
+```
+
+```bash
+samtools index 05_alineamientos/CV1122_sorted.cram
+```
+
+Se generan los archivos:
+
+```text
+CV1105_sorted.cram.crai
+CV1122_sorted.cram.crai
+```
+
+El recorrido realizado es:
+
+```text
+Lecturas FASTQ
+      ↓ minimap2
+Alineamiento SAM
+      ↓ samtools sort
+BAM ordenado e indexado
+      ↓ samtools view -C -T
+CRAM ordenado e indexado
+```
+
+### 11. Comprobar los archivos CRAM
+
+Realizamos una comprobación rápida de sus cabeceras y del final de los archivos:
+
+```bash
+samtools quickcheck -v 05_alineamientos/CV1105_sorted.cram
+```
+
+```bash
+samtools quickcheck -v 05_alineamientos/CV1122_sorted.cram
+```
+
+Si no muestran mensajes y terminan correctamente, pasan esta comprobación básica. Este comando no revisa todos los registros internos.
+
+También podemos leer completamente los CRAM con su referencia y contar sus registros:
+
+```bash
+samtools view -c \
+    -T 02_referencia/chromosome1.fna \
+    05_alineamientos/CV1105_sorted.cram
+```
+
+```bash
+samtools view -c \
+    -T 02_referencia/chromosome1.fna \
+    05_alineamientos/CV1122_sorted.cram
+```
+
+Comparamos los recuentos con los BAM correspondientes:
+
+```bash
+samtools view -c 05_alineamientos/CV1105_sorted.bam
+```
+
+```bash
+samtools view -c 05_alineamientos/CV1122_sorted.bam
+```
+
+Cada BAM y su CRAM deben tener el mismo número de registros de alineamiento. Conservamos los originales durante la práctica.
+
+### 12. Obtener estadísticas del alineamiento
+
+Utilizamos los BAM ordenados para generar los informes:
 
 ```bash
 samtools flagstat 05_alineamientos/CV1105_sorted.bam \
     > 05_alineamientos/CV1105_flagstat.txt
 ```
 
-Mostramos el informe:
+```bash
+samtools flagstat 05_alineamientos/CV1122_sorted.bam \
+    > 05_alineamientos/CV1122_flagstat.txt
+```
+
+Mostramos los resultados:
 
 ```bash
 cat 05_alineamientos/CV1105_flagstat.txt
 ```
 
-### 10. Calcular la cobertura media del alineamiento
+```bash
+cat 05_alineamientos/CV1122_flagstat.txt
+```
 
-La cobertura indica cuántas lecturas cubren una posición del genoma. Calculamos su promedio para todo el cromosoma, incluyendo las posiciones sin lecturas:
+**Los porcentajes de ambas muestras tienen denominadores diferentes:** CV1105 conserva las lecturas no alineadas, mientras que CV1122 las omitió. Por ello, no debemos comparar directamente sus porcentajes de mapeo como si se hubieran generado de la misma manera.
+
+### 13. Calcular la cobertura media del alineamiento
+
+Calculamos la profundidad media sobre todo el cromosoma, incluyendo las posiciones sin lecturas:
 
 ```bash
-samtools depth -aa 05_alineamientos/CV1105_sorted.bam | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media:", suma/posiciones, "X"}'
+samtools depth -aa 05_alineamientos/CV1105_sorted.bam \
+    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1105:", suma/posiciones, "X"}'
+```
+
+```bash
+samtools depth -aa 05_alineamientos/CV1122_sorted.bam \
+    | awk '{suma+=$3; posiciones++} END {if (posiciones>0) print "Cobertura media CV1122:", suma/posiciones, "X"}'
 ```
 
 | Elemento | Qué hace |
@@ -224,7 +367,17 @@ samtools depth -aa 05_alineamientos/CV1105_sorted.bam | awk '{suma+=$3; posicion
 Por ejemplo:
 
 ```text
-Cobertura media: 12.5 X
+Cobertura media CV1105: 12.5 X
 ```
 
-Esto significa que cada posición está cubierta, en promedio, por **12,5 lecturas**. Algunas posiciones pueden tener más cobertura y otras menos, incluso cero.
+Cada posición está cubierta, en promedio, por **12,5 lecturas**. Algunas posiciones pueden tener más cobertura y otras menos, incluso cero.
+
+Esta es una evaluación inicial, antes de aplicar los filtros posteriores de calidad de alineamiento y profundidad.
+
+### Documentación
+
+- [minimap2](https://lh3.github.io/minimap2/minimap2.html)
+- [SAMtools sort](https://www.htslib.org/doc/samtools-sort.html)
+- [SAMtools view: conversión a CRAM](https://www.htslib.org/doc/samtools-view.html)
+- [SAMtools index](https://www.htslib.org/doc/samtools-index.html)
+- [SAMtools quickcheck](https://www.htslib.org/doc/samtools-quickcheck.html)
