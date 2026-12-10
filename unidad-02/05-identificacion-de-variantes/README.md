@@ -53,7 +53,7 @@ samtools view -u \
     | samtools markdup -u -s -f 05_alineamientos/filtrados/CV1105_duplicados.txt - - \
     | samtools view -C \
         -T 02_referencia/chromosome35.fna \
-        -o 05-alineamientos/temporales/CV1105_markdup.cram -
+        -o 05_alineamientos/temporales/CV1105_markdup.cram -
 ```
 
 ### CV1122
