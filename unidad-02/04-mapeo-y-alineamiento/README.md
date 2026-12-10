@@ -319,38 +319,31 @@ samtools view -c CV1105.sorted.bam
 samtools view -c CV1122.sorted.bam
 ```
 
-### 11. Contar los registros de alineamiento
+### 12. Contar los registros de alineamiento
 
 Utilizamos la referencia del cromosoma 35, con su índice `.fai` ya creado.
 
 ```bash
 samtools view -c \
-    -T 02_referencia/chromosome35.fna \
-    05_alineamientos/CV1105_sorted.cram
+    -T 02_referencia/chromosome35.fna CV1105.sorted.cram
 ```
 
 ```bash
 samtools view -c \
-    -T 02_referencia/chromosome35.fna \
-    05_alineamientos/CV1122_sorted.cram
+    -T 02_referencia/chromosome35.fna CV1122.sorted.cram
 ```
 
 El resultado indica el número de registros de alineamiento de cada archivo.
 
-### 12. Obtener estadísticas del alineamiento
+### 13. Obtener estadísticas del alineamiento
 
 ```bash
 samtools flagstat \
-    --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05_alineamientos/CV1105_sorted.cram \
-    > 05_alineamientos/CV1105_flagstat.txt
+    --input-fmt-option reference=02_referencia/chromosome35.fna 05_alineamientos/CV1105.sorted.cram > 05_alineamientos/CV1105_flagstat.txt
 ```
 
 ```bash
-samtools flagstat \
-    --input-fmt-option reference=02_referencia/chromosome35.fna \
-    05_alineamientos/CV1122_sorted.cram \
-    > 05_alineamientos/CV1122_flagstat.txt
+samtools flagstat --input-fmt-option reference=02_referencia/chromosome35.fna 05_alineamientos/CV1122.sorted.cram > 05_alineamientos/CV1122_flagstat.txt
 ```
 
 Mostramos los informes:
@@ -367,7 +360,7 @@ cat 05_alineamientos/CV1122_flagstat.txt
 
 Si se omitieron las lecturas no alineadas mediante `--sam-hit-only`, estas no aparecen en el informe.
 
-### 13. Calcular la cobertura media del cromosoma 35
+### 14. Calcular la cobertura media del cromosoma 35
 
 Incluimos todas las posiciones del cromosoma, también las que tienen cobertura cero.
 
