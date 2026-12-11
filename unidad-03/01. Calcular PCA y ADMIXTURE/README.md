@@ -1,5 +1,3 @@
-# 01. Calcular PCA y ADMIXTURE
-
 ## Objetivo
 
 Calcular PCA y ADMIXTURE con las matrices preparadas en la Unidad 2, comparando los resultados con y sin filtro Hardy–Weinberg.
