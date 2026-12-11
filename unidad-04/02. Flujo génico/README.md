@@ -1,367 +1,536 @@
+## Comparar y graficar los modelos ya calculados
 
-## Agrupar las muestras por país
+Utilizaremos los resultados existentes para:
 
-Utilizaremos la columna `Pais` de:
+- Comparar la log-verosimilitud, ln(L).
+- Evaluar la variación entre ejecuciones.
+- Representar la mejora al añadir aristas.
+- Dibujar los grafos y sus residuos.
+
+No volveremos a ejecutar TreeMix.
+
+### 1. Archivos necesarios
+
+El script buscará resultados dentro de:
 
 ```text
-08_matrices/metadata_chr14_107.txt
+13_flujo_genico/treemix/comparacion
 ```
 
-Cada país será un grupo:
+Incluidas sus subcarpetas `base` y `modelos`.
 
-| País en la metadata | Grupo de TreeMix |
-|---|---|
-| Belgium | Belgium |
-| Czech Republic | Czech_Republic |
-| Denmark | Denmark |
-| Estonia | Estonia |
-| Finland | Finland |
-| France | France |
-| Germany | Germany |
-| Greece | Greece |
-| Italy | Italy |
-| Latvia | Latvia |
-| Lithuania | Lithuania |
-| Netherlands | Netherlands |
-| Poland | Poland |
-| Russia | Russia |
-| Slovakia | Slovakia |
-| Spain | Spain |
-| Sweden | Sweden |
-| Turkey | Turkey |
-| UK | UK |
+Para cada ejecución necesita archivos con el mismo prefijo:
 
-Los espacios se sustituyen por guiones bajos porque TreeMix utiliza espacios para separar las columnas.
-
-**Los grupos son países de muestreo, no poblaciones biológicas demostradas.**
-
-## Instalar los programas
-
-```bash
-conda activate popgenomica
+```text
+.llik
+.vertices.gz
+.edges.gz
+.cov.gz
+.modelcov.gz
 ```
 
-```bash
-conda install \
-    -c conda-forge \
-    -c bioconda \
-    treemix pysam
+Si los resultados están en otra carpeta, cambia únicamente `CARPETA` al principio del script.
+
+### 2. Crear el script de comparación y visualización
+
+Guarda el siguiente código completo en:
+
+```text
+scripts/resumir_graficar_treemix.py
 ```
 
-## Crear las carpetas
+```python
+from pathlib import Path
+from collections import defaultdict
+import csv
+import gzip
+import math
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+# Cambiar esta ruta si los resultados están en otra carpeta.
+CARPETA = Path("13_flujo_genico/treemix/comparacion")
+SALIDA = CARPETA / "resumen_graficas"
+SALIDA.mkdir(parents=True, exist_ok=True)
+
+
+def guardar_tabla(nombre, columnas, filas):
+    with open(SALIDA / nombre, "w", encoding="utf-8", newline="") as f:
+        escritor = csv.writer(f, delimiter="\t")
+        escritor.writerow(columnas)
+        escritor.writerows(filas)
+
+
+def leer_llik(archivo):
+    # TreeMix escribe m en la columna 4 y ln(L) en la 7.
+    valores = []
+
+    for linea in archivo.read_text().splitlines():
+        campos = linea.split()
+        if len(campos) < 7:
+            continue
+        try:
+            m = int(campos[3])
+            ln = float(campos[6])
+        except ValueError:
+            continue
+        if math.isfinite(ln):
+            valores.append((m, ln))
+
+    if not valores:
+        raise ValueError(f"No se pudo leer ln(L): {archivo}")
+
+    # Conservar el ajuste final, no el árbol inicial de esa ejecución.
+    m, ln = valores[-1]
+    return {
+        "m": m,
+        "lnL": ln,
+        "prefijo": str(archivo)[:-5]
+    }
+
+
+def leer_covarianza(archivo):
+    with gzip.open(archivo, "rt") as f:
+        lineas = [linea.split() for linea in f if linea.strip()]
+
+    nombres = lineas[0]
+    filas = lineas[1:]
+
+    # Formato habitual: cabecera con países y filas con nombre + valores.
+    if len(filas) != len(nombres):
+        raise ValueError(f"Dimensiones inesperadas: {archivo}")
+
+    matriz = {}
+    for fila in filas:
+        if len(fila) != len(nombres) + 1:
+            raise ValueError(f"Fila de covarianza inesperada: {archivo}")
+        matriz[fila[0]] = dict(zip(nombres, map(float, fila[1:])))
+
+    orden = sorted(nombres)
+    if set(matriz) != set(orden):
+        raise ValueError(f"Nombres incompatibles: {archivo}")
+
+    datos = np.array([
+        [matriz[a][b] for b in orden]
+        for a in orden
+    ])
+
+    if not np.isfinite(datos).all():
+        raise ValueError(f"Covarianzas no finitas: {archivo}")
+
+    return orden, datos
+
+
+def graficar_grafo(prefijo, m):
+    # Representación topológica: las distancias horizontales NO son deriva.
+    with gzip.open(prefijo + ".vertices.gz", "rt") as f:
+        vertices = {
+            campos[0]: campos
+            for linea in f
+            if (campos := linea.split())
+        }
+
+    with gzip.open(prefijo + ".edges.gz", "rt") as f:
+        aristas = [
+            linea.split() for linea in f if linea.strip()
+        ]
+
+    hijos = defaultdict(list)
+    padres = {}
+
+    for arista in aristas:
+        if arista[4] != "MIG":
+            padre, hijo = arista[:2]
+            hijos[padre].append(hijo)
+            if hijo in padres:
+                raise ValueError("Más de un padre en el árbol base.")
+            padres[hijo] = padre
+
+    raices = [v for v in vertices if v not in padres]
+    if len(raices) != 1:
+        raise ValueError(f"No se identifica una raíz única: {prefijo}")
+
+    posiciones = {}
+    hojas = []
+    visitando = set()
+
+    def colocar(nodo, profundidad):
+        if nodo in visitando:
+            raise ValueError("Se detectó un ciclo en el árbol base.")
+        visitando.add(nodo)
+
+        descendientes = hijos.get(nodo, [])
+        if descendientes:
+            for hijo in descendientes:
+                colocar(hijo, profundidad + 1)
+            y = np.mean([posiciones[h][1] for h in descendientes])
+        else:
+            y = len(hojas)
+            hojas.append(nodo)
+
+        posiciones[nodo] = (profundidad, y)
+        visitando.remove(nodo)
+
+    colocar(raices[0], 0)
+
+    if len(posiciones) != len(vertices):
+        raise ValueError(f"Hay nodos desconectados: {prefijo}")
+
+    fig, ax = plt.subplots(figsize=(13, max(7, len(hojas) * 0.35)))
+
+    for arista in aristas:
+        origen, destino = arista[:2]
+        x1, y1 = posiciones[origen]
+        x2, y2 = posiciones[destino]
+
+        if arista[4] == "MIG":
+            peso = float(arista[3])
+            ax.annotate(
+                "",
+                xy=(x2, y2), xytext=(x1, y1),
+                arrowprops={
+                    "arrowstyle": "->",
+                    "color": "#C45425",
+                    "linewidth": 1.4,
+                    "connectionstyle": "arc3,rad=0.15"
+                }
+            )
+            ax.text(
+                (x1 + x2) / 2,
+                (y1 + y2) / 2,
+                f"{peso:.2f}",
+                color="#C45425", fontsize=8
+            )
+        else:
+            ax.plot([x1, x2], [y1, y2], color="#244B52", linewidth=1)
+
+    for nodo, campos in vertices.items():
+        if campos[4] == "TIP":
+            x, y = posiciones[nodo]
+            ax.text(x + 0.12, y, campos[1], va="center", fontsize=9)
+
+    ax.set_title(
+        f"TreeMix: m = {m}\n"
+        "Esquema topológico; números naranjas = pesos de mezcla"
+    )
+    ax.set_xlim(
+        -0.5, max(x for x, y in posiciones.values()) + 4
+    )
+    ax.set_ylim(-1, len(hojas))
+    ax.axis("off")
+    fig.tight_layout()
+    fig.savefig(SALIDA / f"grafo_m{m}.png", dpi=250)
+    plt.close(fig)
+
+
+# 1. Leer todas las ejecuciones disponibles.
+archivos = sorted(CARPETA.rglob("*.llik"))
+if not archivos:
+    raise ValueError("No se encontraron archivos .llik. Revisa CARPETA.")
+
+resultados = [leer_llik(f) for f in archivos]
+resultados = [r for r in resultados if 0 <= r["m"] <= 10]
+
+por_m = defaultdict(list)
+for resultado in resultados:
+    por_m[resultado["m"]].append(resultado)
+
+faltan = sorted(set(range(11)) - set(por_m))
+if faltan:
+    raise ValueError(f"Faltan resultados para estos valores de m: {faltan}")
+
+guardar_tabla(
+    "ejecuciones_LnL.tsv",
+    ["m", "lnL", "Prefijo"],
+    [
+        [r["m"], r["lnL"], r["prefijo"]]
+        for r in sorted(resultados, key=lambda r: (r["m"], r["prefijo"]))
+    ]
+)
+
+# 2. Resumen de las ejecuciones de cada modelo.
+resumen = []
+mejores = {}
+
+for m in range(11):
+    valores = np.array([r["lnL"] for r in por_m[m]])
+    media = valores.mean()
+    sd = valores.std(ddof=1) if len(valores) > 1 else np.nan
+
+    resumen.append({
+        "m": m,
+        "n": len(valores),
+        "media": media,
+        "sd": sd,
+        "maximo": valores.max()
+    })
+
+    mejores[m] = max(por_m[m], key=lambda r: r["lnL"])
+
+medias = np.array([r["media"] for r in resumen])
+desviaciones = np.array([r["sd"] for r in resumen])
+incrementos = np.r_[np.nan, np.diff(medias)]
+
+# Indicador descriptivo de curvatura normalizada.
+# No es una ejecución del paquete OptM ni produce valores p.
+delta = np.full(11, np.nan)
+
+for m in range(1, 10):
+    if np.isfinite(desviaciones[m]) and desviaciones[m] > 0:
+        delta[m] = abs(
+            medias[m + 1] - 2 * medias[m] + medias[m - 1]
+        ) / desviaciones[m]
+
+guardar_tabla(
+    "resumen_modelos.tsv",
+    ["m", "N_ejecuciones", "Media_lnL", "SD_lnL",
+     "Max_lnL", "Incremento_media", "Curvatura_normalizada"],
+    [
+        [r["m"], r["n"], r["media"], r["sd"], r["maximo"],
+         incrementos[r["m"]], delta[r["m"]]]
+        for r in resumen
+    ]
+)
+
+guardar_tabla(
+    "mejor_ejecucion_por_m.tsv",
+    ["m", "lnL", "Prefijo"],
+    [[m, mejores[m]["lnL"], mejores[m]["prefijo"]] for m in range(11)]
+)
+
+# 3. Curvas de ajuste.
+fig, ejes = plt.subplots(3, 1, figsize=(10, 11))
+
+ejes[0].plot(range(11), medias, "o-", color="#176B70")
+validas = np.isfinite(desviaciones)
+ejes[0].errorbar(
+    np.arange(11)[validas], medias[validas],
+    yerr=desviaciones[validas],
+    fmt="none", capsize=3, color="#176B70"
+)
+
+for r in resultados:
+    ejes[0].scatter(r["m"], r["lnL"], s=12, color="gray", alpha=0.5)
+
+ejes[0].set_ylabel("ln(L)")
+ejes[0].set_title("Media y desviación estándar entre ejecuciones")
+
+ejes[1].plot(range(1, 11), incrementos[1:], "o-", color="#B4522D")
+ejes[1].axhline(0, color="gray", linewidth=0.7)
+ejes[1].set_ylabel("Incremento de la media de ln(L)")
+
+if np.isfinite(delta).any():
+    ejes[2].plot(range(11), delta, "o-", color="#544A87")
+else:
+    ejes[2].text(
+        0.5, 0.5,
+        "No calculable: faltan réplicas o la desviación es cero",
+        ha="center", transform=ejes[2].transAxes
+    )
+
+ejes[2].set_ylabel("Curvatura normalizada")
+ejes[2].set_title("Indicador descriptivo; no es un test de significación")
+
+for eje in ejes:
+    eje.set_xticks(range(11))
+    eje.set_xlabel("Número de aristas de migración (m)")
+    eje.spines["top"].set_visible(False)
+    eje.spines["right"].set_visible(False)
+
+fig.tight_layout()
+fig.savefig(SALIDA / "comparacion_LnL.png", dpi=300)
+plt.close(fig)
+
+# 4. Residuos del mejor ajuste encontrado para cada m.
+residuos = {}
+rmse = []
+orden_comun = None
+
+for m in range(11):
+    prefijo = mejores[m]["prefijo"]
+
+    nombres, observada = leer_covarianza(prefijo + ".cov.gz")
+    nombres_modelo, predicha = leer_covarianza(
+        prefijo + ".modelcov.gz"
+    )
+
+    if nombres != nombres_modelo:
+        raise ValueError("Los países no coinciden entre las covarianzas.")
+
+    if orden_comun is None:
+        orden_comun = nombres
+    elif orden_comun != nombres:
+        raise ValueError("Los modelos no contienen los mismos países.")
+
+    residuo = observada - predicha
+    residuos[m] = residuo
+
+    # Resumir solo pares de países, excluyendo la diagonal.
+    pares = residuo[np.triu_indices(len(nombres), k=1)]
+    rmse.append([m, np.sqrt(np.mean(pares ** 2))])
+
+# Una escala común permite comparar colores entre modelos.
+limite = max(np.max(np.abs(r)) for r in residuos.values())
+limite = max(limite, 1e-12)
+
+for m, residuo in residuos.items():
+    fig, ax = plt.subplots(figsize=(11, 10))
+    imagen = ax.imshow(
+        residuo, cmap="RdBu_r", vmin=-limite, vmax=limite
+    )
+
+    ax.set_xticks(range(len(orden_comun)))
+    ax.set_yticks(range(len(orden_comun)))
+    ax.set_xticklabels(orden_comun, rotation=90, fontsize=8)
+    ax.set_yticklabels(orden_comun, fontsize=8)
+    ax.set_title(f"Residuos: covarianza observada − predicha; m = {m}")
+    fig.colorbar(imagen, ax=ax, label="Residuo de covarianza")
+    fig.tight_layout()
+    fig.savefig(SALIDA / f"residuos_m{m}.png", dpi=250)
+    plt.close(fig)
+
+guardar_tabla(
+    "residuos_RMSE.tsv",
+    ["m", "RMSE_fuera_diagonal"], rmse
+)
+
+# 5. Grafos: cada archivo se procesa por separado.
+errores_grafo = []
+
+for m in range(11):
+    try:
+        graficar_grafo(mejores[m]["prefijo"], m)
+    except Exception as error:
+        errores_grafo.append(f"m={m}: {error}")
+
+if errores_grafo:
+    (SALIDA / "errores_grafos.txt").write_text(
+        "\n".join(errores_grafo), encoding="utf-8"
+    )
+    print("Algunos grafos no pudieron dibujarse; revisa errores_grafos.txt.")
+
+print("Resultados guardados en:", SALIDA)
+print("No se han ejecutado nuevos modelos de TreeMix.")
+```
+
+### 3. Ejecutar
 
 Desde la carpeta principal del proyecto:
 
 ```bash
-mkdir -p scripts 13_flujo_genico/treemix
+python scripts/resumir_graficar_treemix.py
 ```
 
-## Preparar los recuentos por país
+El script no modifica los resultados originales y no vuelve a ejecutar TreeMix.
 
-Guarda este script completo en:
+### 4. Resultados generados
+
+Se guardan en:
 
 ```text
-scripts/vcf_a_treemix.py
+13_flujo_genico/treemix/comparacion/resumen_graficas/
 ```
 
-```python
-import csv
-import gzip
-import re
-from collections import defaultdict
-from pathlib import Path
-
-import pysam
-
-# Archivos de entrada.
-VCF = "07_variantes_filtradas/chr14_filtrado.vcf.gz"
-METADATA = "08_matrices/metadata_chr14_107.txt"
-
-# Cada país será un grupo.
-COLUMNA_GRUPO = "Pais"
-
-# Archivos de salida.
-CARPETA = Path("13_flujo_genico/treemix")
-SALIDA = CARPETA / "chr14_por_paises.treemix.gz"
-SITIOS = CARPETA / "chr14_sitios_utilizados.tsv"
-MUESTRAS = CARPETA / "muestras_por_pais.tsv"
-RESUMEN = CARPETA / "resumen_paises.tsv"
-
-CARPETA.mkdir(parents=True, exist_ok=True)
-
-# Leer la correspondencia entre identificador y país.
-metadata = {}
-
-with open(METADATA, encoding="utf-8-sig", newline="") as archivo:
-    lector = csv.DictReader(archivo, delimiter="\t")
-
-    necesarias = {"Archivo", "ID_muestra", COLUMNA_GRUPO}
-    if not necesarias.issubset(lector.fieldnames or []):
-        raise ValueError(
-            "La metadata debe contener Archivo, ID_muestra y Pais."
-        )
-
-    for fila in lector:
-        muestra = fila["Archivo"].strip()
-        identificador = fila["ID_muestra"].strip()
-        pais = fila[COLUMNA_GRUPO].strip()
-
-        if not muestra or not identificador or not pais:
-            raise ValueError("Hay campos vacíos en la metadata.")
-
-        if muestra in metadata:
-            raise ValueError(f"Identificador duplicado: {muestra}")
-
-        metadata[muestra] = {
-            "ID_muestra": identificador,
-            "Pais": pais
-        }
-
-with pysam.VariantFile(VCF) as vcf:
-    muestras_vcf = list(vcf.header.samples)
-
-    faltantes = [
-        muestra for muestra in muestras_vcf
-        if muestra not in metadata
-    ]
-
-    if faltantes:
-        raise ValueError(
-            "Falta metadata para: " + ", ".join(faltantes)
-        )
-
-    # Utilizar únicamente individuos presentes en el VCF.
-    por_pais = defaultdict(list)
-
-    for muestra in muestras_vcf:
-        pais = metadata[muestra]["Pais"]
-        por_pais[pais].append(muestra)
-
-    paises = sorted(por_pais)
-
-    if len(paises) < 3:
-        raise ValueError("Se necesitan al menos tres países en este ejercicio.")
-
-    etiquetas = {
-        pais: re.sub(r"[^A-Za-z0-9_]", "_", pais)
-        for pais in paises
-    }
-
-    if len(set(etiquetas.values())) != len(etiquetas):
-        raise ValueError("Dos países producen la misma etiqueta.")
-
-    # Guardar los tamaños de los grupos.
-    with open(RESUMEN, "w", encoding="utf-8", newline="") as archivo:
-        escritor = csv.writer(archivo, delimiter="\t")
-        escritor.writerow(["Pais", "Grupo_TreeMix", "N_individuos"])
-
-        for pais in paises:
-            n = len(por_pais[pais])
-            escritor.writerow([pais, etiquetas[pais], n])
-            print(f"{pais}: {n} individuos")
-
-            if n == 1:
-                print(
-                    f"AVISO: {pais} tiene un único individuo; "
-                    "su frecuencia alélica está muy poco representada."
-                )
-
-    # Guardar la composición de cada país.
-    with open(MUESTRAS, "w", encoding="utf-8", newline="") as archivo:
-        escritor = csv.writer(archivo, delimiter="\t")
-        escritor.writerow(
-            ["Archivo", "ID_muestra", "Pais", "Grupo_TreeMix"]
-        )
-
-        for pais in paises:
-            for muestra in por_pais[pais]:
-                escritor.writerow([
-                    muestra,
-                    metadata[muestra]["ID_muestra"],
-                    pais,
-                    etiquetas[pais]
-                ])
-
-    leidos = 0
-    conservados = 0
-    ultima_posicion = 0
-
-    with gzip.open(SALIDA, "wt", encoding="utf-8") as salida, \
-         open(SITIOS, "w", encoding="utf-8") as sitios:
-
-        salida.write(" ".join(etiquetas[p] for p in paises) + "\n")
-        sitios.write("CHROM\tPOS\tREF\tALT\n")
-
-        for variante in vcf:
-            leidos += 1
-
-            if variante.contig != "Iricinus_Scaffold_14":
-                raise ValueError("El VCF contiene otro cromosoma.")
-
-            if variante.pos < ultima_posicion:
-                raise ValueError("El VCF no está ordenado por posición.")
-
-            ultima_posicion = variante.pos
-
-            # Seleccionar SNPs bialélicos.
-            if len(variante.alleles) != 2:
-                continue
-
-            if any(
-                alelo not in {"A", "C", "G", "T"}
-                for alelo in variante.alleles
-            ):
-                continue
-
-            recuentos = []
-
-            for pais in paises:
-                ref = 0
-                alt = 0
-
-                for muestra in por_pais[pais]:
-                    gt = variante.samples[muestra].get("GT")
-
-                    # Omitir genotipos faltantes o parcialmente faltantes.
-                    if gt is None or any(alelo is None for alelo in gt):
-                        continue
-
-                    if len(gt) != 2 or any(
-                        alelo not in (0, 1) for alelo in gt
-                    ):
-                        raise ValueError(
-                            f"Genotipo no diploide bialélico: "
-                            f"{muestra}, posición {variante.pos}"
-                        )
-
-                    ref += gt.count(0)
-                    alt += gt.count(1)
-
-                recuentos.append((ref, alt))
-
-            # Exigir al menos un genotipo disponible en cada país.
-            if any(ref + alt == 0 for ref, alt in recuentos):
-                continue
-
-            # Excluir posiciones sin variación en el conjunto.
-            if sum(ref for ref, alt in recuentos) == 0:
-                continue
-
-            if sum(alt for ref, alt in recuentos) == 0:
-                continue
-
-            salida.write(
-                " ".join(
-                    f"{ref},{alt}" for ref, alt in recuentos
-                ) + "\n"
-            )
-
-            sitios.write(
-                f"{variante.contig}\t{variante.pos}\t"
-                f"{variante.ref}\t{variante.alts[0]}\n"
-            )
-
-            conservados += 1
-
-if conservados == 0:
-    raise ValueError("No quedaron SNPs para TreeMix.")
-
-print("Individuos incluidos:", len(muestras_vcf))
-print("Países incluidos:", len(paises))
-print("Registros leídos:", leidos)
-print("SNPs conservados:", conservados)
-print("Entrada de TreeMix:", SALIDA)
-```
-
-## Ejecutar la conversión
-
-```bash
-python scripts/vcf_a_treemix.py \
-    > 13_flujo_genico/treemix/conversion.log 2>&1
-```
-
-Esperamos a que termine y revisamos:
-
-```bash
-cat 13_flujo_genico/treemix/conversion.log
-```
-
-No continuamos si aparece un error.
-
-## Comprobar las agrupaciones
-
-Número de individuos por país:
-
-```bash
-cat 13_flujo_genico/treemix/resumen_paises.tsv
-```
-
-Correspondencia entre muestras y países:
-
-```bash
-head 13_flujo_genico/treemix/muestras_por_pais.tsv
-```
-
-Entrada de TreeMix:
-
-```bash
-gzip -cd 13_flujo_genico/treemix/chr14_por_paises.treemix.gz \
-    | head -n 3
-```
-
-Cada columna corresponde a un país. Cada fila después de la cabecera corresponde a un SNP, con recuentos `REF,ALT`.
-
-Los recuentos proceden de los genotipos, no del número de lecturas.
-
-Un dato faltante no se convierte en referencia. Para este ejercicio excluimos el sitio completo si un país no tiene ningún genotipo disponible en esa posición.
-
-## Ejecutar TreeMix sin migración
-
-```bash
-treemix \
-    -i 13_flujo_genico/treemix/chr14_por_paises.treemix.gz \
-    -k 500 \
-    -m 0 \
-    -o 13_flujo_genico/treemix/chr14_paises_m0 \
-    > 13_flujo_genico/treemix/chr14_paises_m0.log 2>&1
-```
-
-## Ejecutar TreeMix con una arista de migración
-
-Después de comprobar que el análisis anterior terminó correctamente:
-
-```bash
-treemix \
-    -i 13_flujo_genico/treemix/chr14_por_paises.treemix.gz \
-    -k 500 \
-    -m 1 \
-    -o 13_flujo_genico/treemix/chr14_paises_m1 \
-    > 13_flujo_genico/treemix/chr14_paises_m1.log 2>&1
-```
-
-| Parámetro | Qué hace |
+| Archivo | Contenido |
 |---|---|
-| `-i` | Lee los recuentos alélicos por país. |
-| `-k 500` | Utiliza bloques de 500 SNPs para considerar su dependencia. |
-| `-m 0` | Ajusta un árbol sin aristas de migración. |
-| `-m 1` | Permite una arista de migración. |
-| `-o` | Define el prefijo de salida. |
+| `ejecuciones_LnL.tsv` | ln(L) de todas las ejecuciones encontradas. |
+| `resumen_modelos.tsv` | Media, desviación e incremento de ln(L) por m. |
+| `mejor_ejecucion_por_m.tsv` | Ejecución con mayor ln(L) dentro de cada m. |
+| `comparacion_LnL.png` | Curvas de ajuste e indicador de curvatura. |
+| `grafo_m0.png` … `grafo_m10.png` | Esquemas de los grafos. |
+| `residuos_m0.png` … `residuos_m10.png` | Mapas de residuos con la misma escala de colores. |
+| `residuos_RMSE.tsv` | Magnitud resumida de los residuos entre países. |
 
-El tamaño de bloque es un valor inicial del ejercicio, no una elección validada para este conjunto.
+Los grafos se representan como **esquemas topológicos**. Las distancias horizontales no representan tiempo ni cantidades de deriva.
 
-## Interpretación y limitaciones
+Las flechas representan las aristas registradas por TreeMix. Sus etiquetas son los pesos de mezcla estimados.
 
-- Cada grupo representa un país de muestreo.
-- Los países con pocos individuos tienen frecuencias alélicas menos precisas.
-- Un país puede contener varias poblaciones biológicas.
-- Solo analizamos el cromosoma 14.
-- La selección de SNPs y los datos faltantes pueden influir en el resultado.
-- No hemos especificado una raíz justificada con `-root`; no interpretaremos la dirección de las aristas como una dirección histórica demostrada.
-- Una arista de migración no demuestra por sí sola un evento concreto de flujo génico.
+### 5. Comparar ln(L)
 
-Estos análisis son exploratorios. Antes de extraer conclusiones debemos revisar residuos, enraizamiento, réplicas y sensibilidad a los grupos pequeños.
+Una ln(L) mayor indica un mejor ajuste a los datos bajo la aproximación del programa.
 
-## Documentación
+Sin embargo, añadir aristas generalmente aumenta la flexibilidad del modelo. Por eso no elegimos automáticamente m = 10.
+
+Buscamos:
+
+- Dónde comienza a reducirse la ganancia de ajuste.
+- Si las ejecuciones de un mismo m producen resultados semejantes.
+- Si las nuevas aristas explican residuos importantes.
+- Si las conexiones son estables y biológicamente plausibles.
+
+Si la ln(L) disminuye al añadir aristas, puede indicar que las búsquedas encontraron soluciones diferentes o ajustes subóptimos. No debemos ocultar esas diferencias.
+
+### 6. Indicador de curvatura
+
+Cuando hay varias ejecuciones y su desviación estándar es mayor que cero, el script calcula:
+
+```text
+|L̄(m+1) − 2L̄(m) + L̄(m−1)| / SD[L(m)]
+```
+
+Es un indicador descriptivo del cambio de pendiente, normalizado por la variación entre ejecuciones.
+
+**No estamos ejecutando OptM y no obtenemos valores p.**
+
+No se calcula para los extremos m = 0 y m = 10 porque falta uno de los modelos vecinos.
+
+Si solo hay una ejecución por m, o todas las ejecuciones de un m tienen idéntica ln(L), el indicador no puede calcularse. Las curvas de ln(L), grafos y residuos sí pueden generarse.
+
+No añadiremos variación artificial para forzar este cálculo.
+
+### 7. Interpretar los residuos
+
+El residuo es:
+
+```text
+Covarianza observada − covarianza predicha por el modelo
+```
+
+| Residuo | Interpretación |
+|---|---|
+| Positivo | El modelo predice menos covarianza de la observada entre esos países. |
+| Negativo | El modelo predice más covarianza de la observada. |
+| Cercano a cero | El modelo reproduce aproximadamente esa covarianza. |
+
+Un residuo positivo puede señalar afinidad genética que el modelo no explica bien. No demuestra por sí solo migración directa.
+
+El RMSE resume la magnitud de los residuos entre países. Un valor menor indica residuos menores, pero no penaliza la complejidad del modelo.
+
+### 8. ¿Cómo elegir el modelo?
+
+No existe aquí un único “test de ln(L)” que demuestre el número verdadero de migraciones.
+
+Seleccionaremos un modelo de trabajo considerando conjuntamente:
+
+1. La curva de ln(L) y sus ganancias.
+2. La estabilidad entre ejecuciones.
+3. Los residuos que permanecen.
+4. La estabilidad de las aristas y su interpretación biológica.
+5. La conveniencia de explicar los datos con un modelo relativamente sencillo.
+
+La ejecución con mayor ln(L) dentro de cada m se utiliza para dibujar ese modelo. **Eso no significa que el script haya seleccionado el mejor m.**
+
+Si varios modelos reciben apoyo parecido, presentaremos esa incertidumbre.
+
+### 9. Lo que no debemos hacer
+
+No aplicaremos automáticamente un test chi-cuadrado a:
+
+```text
+2 × [ln(L del modelo complejo) − ln(L del modelo simple)]
+```
+
+TreeMix utiliza una aproximación compuesta de verosimilitud y los modelos de mezcla no cumplen automáticamente las condiciones de una prueba clásica.
+
+Tampoco interpretaremos las direcciones de las flechas como direcciones históricas demostradas sin justificar el enraizamiento.
+
+Estos resultados corresponden al cromosoma 14 y a grupos definidos por países, algunos con tamaños muestrales muy pequeños.
+
+### Documentación
 
 - [Manual de TreeMix](https://gensoft.pasteur.fr/docs/treemix/1.13/treemix_manual.pdf)
-- [Tutorial del autor](https://github.com/joepickrell/pophistory-tutorial)
+- [Funciones de referencia para visualizar TreeMix](https://github.com/joepickrell/pophistory-tutorial/blob/master/example2/plotting_funcs.R)
+- [Descripción de OptM y selección del número de aristas](https://academic.oup.com/biomethods/article/6/1/bpab017/6371180)
