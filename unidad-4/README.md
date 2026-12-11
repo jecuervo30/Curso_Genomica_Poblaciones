@@ -52,9 +52,7 @@ mkdir -p software 12_filogenia
 ## 3. Descargar vcf2phylip
 
 ```bash
-wget \
-    -O software/vcf2phylip.py \
-    https://raw.githubusercontent.com/edgardomortiz/vcf2phylip/master/vcf2phylip.py
+wget -O software/vcf2phylip.py “https://www.dropbox.com/scl/fi/iwarnyf4ypccoja1hjmc7/vcf2phylip.py?rlkey=85rq7zfbimgqs4f5hmovkhc03&st=fcpbbyl5&dl=0"
 ```
 
 Comprobamos que podemos ejecutarlo:
