@@ -1,5 +1,5 @@
 
-# 01. Diferenciación genética: FST entre grupos nórdico y mediterráneo
+# Diferenciación genética: FST entre grupos nórdico y mediterráneo
 
 ## Objetivo
 
