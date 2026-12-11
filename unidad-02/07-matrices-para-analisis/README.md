@@ -1,37 +1,47 @@
-# Preparación de matrices y PCA con y sin Hardy–Weinberg
+# 07. Matrices para análisis
 
 ## Objetivo
 
-Comparar cómo cambia el PCA al aplicar el filtro de Hardy–Weinberg `--hwe 0.001`.
+Convertir el VCF filtrado al formato de PLINK, reducir el desequilibrio de ligamiento y preparar dos matrices para comparar los análisis con y sin filtro de Hardy–Weinberg.
 
-Partimos del VCF filtrado:
+Partimos del archivo generado en la práctica anterior:
 
 ```text
 07_variantes_filtradas/chr14_filtrado.vcf.gz
 ```
 
-Ejecutamos todos los comandos desde la carpeta principal del proyecto.
+Este archivo ya contiene los filtros de profundidad, datos faltantes y frecuencia alélica aplicados en la práctica anterior.
 
-**En este ejercicio aplicaremos HWE a los 107 individuos juntos como prueba de sensibilidad.** Al mezclar poblaciones, este filtro puede eliminar sitios asociados a la estructura poblacional. El resultado con HWE no debe interpretarse automáticamente como un conjunto de mayor calidad.
+Todos los comandos se ejecutan desde la carpeta principal del proyecto.
 
-## 1. Crear las carpetas
+## 1. Crear la carpeta de matrices
 
 ```bash
-mkdir -p 08_matrices 09_PCA
+mkdir -p 08_matrices
 ```
 
-## 2. Preparar el VCF para PLINK
+Guardaremos aquí las matrices de genotipos y sus informes.
 
-### 2.1. Crear la equivalencia del nombre del cromosoma
+## 2. Preparar una copia con el cromosoma identificado como 14
 
-Utilizaremos el nombre numérico `14` en una copia de trabajo:
+Para facilitar la compatibilidad con PLINK y ADMIXTURE, utilizaremos el nombre numérico `14` en una copia de trabajo.
+
+El VCF filtrado conserva el nombre original `Iricinus_Scaffold_14`.
+
+### Crear una tabla de equivalencias
 
 ```bash
 printf 'Iricinus_Scaffold_14\t14\n' \
     > 08_matrices/equivalencia_cromosoma.txt
 ```
 
-### 2.2. Cambiar el nombre del cromosoma y asignar IDs a los SNPs
+La tabla relaciona el nombre original con el nuevo:
+
+```text
+Iricinus_Scaffold_14    14
+```
+
+### Cambiar el nombre del cromosoma y asignar IDs a los SNPs
 
 ```bash
 bcftools annotate \
@@ -42,17 +52,26 @@ bcftools annotate \
     07_variantes_filtradas/chr14_filtrado.vcf.gz
 ```
 
-Los SNPs tendrán identificadores como:
+| Parámetro | Qué hace |
+|---|---|
+| `--rename-chrs` | Cambia el nombre del cromosoma según la tabla de equivalencias. |
+| `--set-id` | Asigna un identificador que incluye cromosoma, posición y alelos. |
+| `-Oz` | Genera un VCF comprimido con BGZF. |
+| `-o` | Indica el archivo de salida. |
+
+Por ejemplo, un identificador puede ser:
 
 ```text
 14:1050:A:G
 ```
 
-El VCF original conserva sus nombres y coordenadas.
+Representa un SNP del cromosoma 14, posición 1050, con REF = A y ALT = G.
 
-## 3. Convertir a formato PLINK
+Estos cambios modifican las etiquetas, no las coordenadas ni los genotipos. Los identificadores de las muestras se mantienen.
 
-Utilizamos PLINK v1.9:
+## 3. Convertir el VCF a formato PLINK
+
+Utilizaremos PLINK v1.9:
 
 ```bash
 plink \
@@ -65,10 +84,10 @@ plink \
 
 | Parámetro | Qué hace |
 |---|---|
-| `--vcf` | Lee el archivo VCF. |
-| `--double-id` | Utiliza el identificador de la muestra como FID e IID. |
+| `--vcf` | Lee el VCF. |
+| `--double-id` | Utiliza el identificador de cada muestra como FID e IID. |
 | `--keep-allele-order` | Conserva el orden de los alelos durante la conversión. |
-| `--make-bed` | Genera la matriz binaria de PLINK. |
+| `--make-bed` | Genera los archivos binarios de PLINK. |
 | `--out` | Define el prefijo de salida. |
 
 Se generan:
@@ -79,21 +98,92 @@ Se generan:
 08_matrices/chr14.fam
 ```
 
-El archivo `.bed` de PLINK contiene genotipos binarios. Es diferente de una BED de intervalos genómicos.
+| Archivo | Contenido |
+|---|---|
+| `.bed` | Matriz binaria de genotipos. |
+| `.bim` | Información de los marcadores: cromosoma, identificador, posición y alelos. |
+| `.fam` | Información e identificadores de los individuos. |
 
-Comprobamos el número de individuos y SNPs:
+Los tres archivos forman un conjunto y deben mantenerse juntos.
+
+**El `.bed` de PLINK y la BED de intervalos genómicos son formatos diferentes**, aunque comparten la extensión.
+
+## 4. Revisar el número de individuos y marcadores
+
+Número de individuos:
 
 ```bash
 wc -l 08_matrices/chr14.fam
 ```
 
+Número de marcadores:
+
 ```bash
 wc -l 08_matrices/chr14.bim
 ```
 
-## 4. Reducir el desequilibrio de ligamiento
+Esperamos conservar **107 individuos**, porque los pasos anteriores filtraron genotipos y sitios, sin eliminar muestras.
 
-Seleccionamos un subconjunto de SNPs menos correlacionados:
+Cada fila del archivo `.fam` corresponde a un individuo y cada fila del `.bim` corresponde a un marcador.
+
+## 5. Evaluar los datos faltantes
+
+```bash
+plink \
+    --bfile 08_matrices/chr14 \
+    --missing \
+    --out 08_matrices/chr14_missing
+```
+
+| Parámetro | Qué hace |
+|---|---|
+| `--bfile` | Lee los archivos `.bed`, `.bim` y `.fam` del prefijo indicado. |
+| `--missing` | Calcula los datos faltantes por individuo y por marcador. |
+| `--out` | Define el prefijo de los informes. |
+
+Se generan:
+
+```text
+08_matrices/chr14_missing.imiss
+08_matrices/chr14_missing.lmiss
+```
+
+| Archivo | Qué muestra |
+|---|---|
+| `.imiss` | Proporción de datos faltantes por individuo. |
+| `.lmiss` | Proporción de datos faltantes por marcador. |
+
+Revisamos las primeras filas:
+
+```bash
+head 08_matrices/chr14_missing.imiss
+```
+
+```bash
+head 08_matrices/chr14_missing.lmiss
+```
+
+La columna `F_MISS` indica la proporción de genotipos faltantes.
+
+Por ejemplo:
+
+| F_MISS | Interpretación |
+|---:|---|
+| 0,01 | 1 % de genotipos faltantes. |
+| 0,10 | 10 % de genotipos faltantes. |
+| 0,30 | 30 % de genotipos faltantes. |
+
+Este paso genera informes; no elimina muestras ni variantes.
+
+El filtro por datos faltantes de la práctica anterior se aplicó a los sitios. Eso no garantiza que todos los individuos tengan una proporción baja de datos faltantes.
+
+Si decidimos excluir individuos, debemos volver a evaluar las frecuencias alélicas y los datos faltantes por sitio antes de continuar.
+
+## 6. Reducir el desequilibrio de ligamiento: LD pruning
+
+Los SNPs pueden presentar genotipos correlacionados. Si incluimos muchos marcadores que aportan información similar, algunas regiones pueden tener un peso excesivo en los análisis.
+
+El LD pruning selecciona un subconjunto de SNPs menos redundante.
 
 ```bash
 plink \
@@ -106,17 +196,31 @@ plink \
 |---|---|
 | `50` | Ventana de 50 SNPs. |
 | `10` | Desplazamiento de 10 SNPs entre ventanas. |
-| `0.1` | Umbral de correlación entre genotipos, r². |
+| `0.1` | Umbral de correlación entre genotipos, expresado como r². |
 
-La lista de SNPs seleccionados queda en:
+PLINK evalúa las asociaciones dentro de las ventanas y elimina SNPs de forma iterativa cuando se supera el umbral.
+
+**La ventana está expresada en número de SNPs, no en pares de bases.**
+
+Se generan:
 
 ```text
 08_matrices/chr14_LD.prune.in
+08_matrices/chr14_LD.prune.out
 ```
 
-## 5. Crear la matriz sin filtro HWE
+| Archivo | Contenido |
+|---|---|
+| `.prune.in` | Identificadores de los SNPs seleccionados para conservar. |
+| `.prune.out` | Identificadores de los SNPs excluidos durante el pruning. |
 
-Conservamos los SNPs seleccionados por el pruning:
+Este comando genera las listas; todavía no crea la matriz reducida.
+
+El pruning reduce las asociaciones evaluadas dentro de esas ventanas. No garantiza que todos los marcadores del conjunto sean completamente independientes.
+
+## 7. Crear la matriz sin filtro Hardy–Weinberg
+
+Conservamos los SNPs seleccionados por el LD pruning:
 
 ```bash
 plink \
@@ -127,11 +231,51 @@ plink \
     --out 08_matrices/chr14_sinHWE_LD
 ```
 
-Esta matriz ya tiene los filtros de profundidad, datos faltantes, MAF y LD, pero no tiene filtro HWE.
+| Parámetro | Qué hace |
+|---|---|
+| `--bfile` | Lee la matriz anterior al pruning. |
+| `--extract` | Conserva los SNPs incluidos en `.prune.in`. |
+| `--keep-allele-order` | Conserva el orden de los alelos. |
+| `--make-bed` | Genera la nueva matriz binaria. |
+| `--out` | Define el prefijo de salida. |
 
-## 6. Crear la matriz con filtro HWE
+Se generan:
 
-Partimos de la misma matriz con LD reducido:
+```text
+08_matrices/chr14_sinHWE_LD.bed
+08_matrices/chr14_sinHWE_LD.bim
+08_matrices/chr14_sinHWE_LD.fam
+```
+
+Esta matriz contiene los filtros anteriores y el LD pruning, pero no tiene filtro Hardy–Weinberg.
+
+## 8. Crear una segunda matriz con filtro Hardy–Weinberg
+
+### ¿Qué evalúa este filtro?
+
+La prueba de Hardy–Weinberg compara los recuentos de genotipos observados con los esperados bajo el modelo de equilibrio.
+
+Una desviación puede relacionarse con errores de genotipado, pero también con procesos biológicos o con la mezcla de poblaciones.
+
+Por eso, un valor p bajo no demuestra por sí solo que un SNP esté mal genotipado.
+
+### ¿Qué haremos en esta práctica?
+
+Prepararemos una segunda matriz aplicando:
+
+```text
+--hwe 0.001
+```
+
+Este filtro elimina los sitios con un valor p inferior a 0,001.
+
+**Lo aplicaremos a los 107 individuos juntos como ejercicio de sensibilidad**, para observar qué cambia en los análisis.
+
+Esta aplicación conjunta puede eliminar sitios asociados a la estructura poblacional por el efecto Wahlund. No sustituye una evaluación de HWE dentro de poblaciones apropiadas.
+
+### Aplicar el filtro
+
+Partimos de la matriz sin HWE y con LD reducido:
 
 ```bash
 plink \
@@ -142,95 +286,149 @@ plink \
     --out 08_matrices/chr14_conHWE_LD
 ```
 
-`--hwe 0.001` excluye los SNPs con un valor p inferior a 0,001 en la prueba de equilibrio de Hardy–Weinberg.
+Se generan:
 
-Este comando evalúa conjuntamente a los individuos incluidos en la matriz; no separa las muestras por país.
+```text
+08_matrices/chr14_conHWE_LD.bed
+08_matrices/chr14_conHWE_LD.bim
+08_matrices/chr14_conHWE_LD.fam
+```
 
-**La matriz con HWE será un subconjunto de los SNPs de la matriz sin HWE.**
+En este comando no estamos separando las muestras por país: PLINK evalúa conjuntamente los individuos de la matriz.
 
-### Comparar el número de SNPs
+### ¿Por qué partimos del mismo conjunto con LD reducido?
+
+Queremos comparar el efecto de excluir SNPs por HWE sin introducir, además, diferencias causadas por dos selecciones independientes de LD pruning.
+
+Por eso:
+
+```text
+Matriz filtrada
+       ↓
+Un único LD pruning
+       ↓
+Matriz sin HWE
+       ↓
+Excluir SNPs con p de HWE < 0,001
+       ↓
+Matriz con HWE
+```
+
+La matriz con HWE contiene un subconjunto de los SNPs presentes en la matriz sin HWE.
+
+## 9. Comprobar las matrices finales
+
+### Número de individuos
 
 Sin HWE:
-
-```bash
-wc -l 08_matrices/chr14_sinHWE_LD.bim
-```
-
-Con HWE:
-
-```bash
-wc -l 08_matrices/chr14_conHWE_LD.bim
-```
-
-### Comprobar el número de individuos
 
 ```bash
 wc -l 08_matrices/chr14_sinHWE_LD.fam
 ```
 
+Con HWE:
+
 ```bash
 wc -l 08_matrices/chr14_conHWE_LD.fam
 ```
 
-Ambas matrices deben conservar los mismos 107 individuos. El filtro HWE elimina sitios, no individuos.
+Ambas matrices deben conservar los mismos **107 individuos**.
 
-## 7. Calcular el PCA sin HWE
-
-```bash
-plink \
-    --bfile 08_matrices/chr14_sinHWE_LD \
-    --pca 10 \
-    --threads 4 \
-    --out 09_PCA/chr14_sinHWE
-```
-
-## 8. Calcular el PCA con HWE
+Comprobamos también sus identificadores y orden:
 
 ```bash
-plink \
-    --bfile 08_matrices/chr14_conHWE_LD \
-    --pca 10 \
-    --threads 4 \
-    --out 09_PCA/chr14_conHWE
+cmp \
+    08_matrices/chr14_sinHWE_LD.fam \
+    08_matrices/chr14_conHWE_LD.fam
 ```
 
-| Parámetro | Qué hace |
-|---|---|
-| `--bfile` | Lee la matriz binaria de PLINK. |
-| `--pca 10` | Calcula los primeros 10 componentes principales. |
-| `--threads 4` | Permite utilizar hasta cuatro hilos. |
-| `--out` | Define el prefijo de salida. |
+Si los archivos son idénticos, `cmp` termina sin mostrar diferencias.
 
-## 9. Archivos para las gráficas
+### Número de SNPs
 
-| Análisis | Coordenadas de los individuos | Valores propios |
-|---|---|---|
-| Sin HWE | `09_PCA/chr14_sinHWE.eigenvec` | `09_PCA/chr14_sinHWE.eigenval` |
-| Con HWE | `09_PCA/chr14_conHWE.eigenvec` | `09_PCA/chr14_conHWE.eigenval` |
+Antes del LD pruning:
 
-Para colorear por país utilizaremos:
+```bash
+wc -l 08_matrices/chr14.bim
+```
+
+Después del pruning y sin HWE:
+
+```bash
+wc -l 08_matrices/chr14_sinHWE_LD.bim
+```
+
+Después del pruning y con HWE:
+
+```bash
+wc -l 08_matrices/chr14_conHWE_LD.bim
+```
+
+El conjunto con HWE debe tener un número de SNPs igual o inferior al conjunto sin HWE.
+
+Estos filtros eliminan marcadores; no eliminan individuos.
+
+Si no quedan SNPs en alguna matriz, debemos revisar los resultados antes de continuar.
+
+## Archivos para PCA y ADMIXTURE
+
+### Matriz sin HWE
+
+```text
+08_matrices/chr14_sinHWE_LD.bed
+08_matrices/chr14_sinHWE_LD.bim
+08_matrices/chr14_sinHWE_LD.fam
+```
+
+### Matriz con HWE
+
+```text
+08_matrices/chr14_conHWE_LD.bed
+08_matrices/chr14_conHWE_LD.bim
+08_matrices/chr14_conHWE_LD.fam
+```
+
+Conservaremos también la matriz anterior al pruning.
+
+## Metadata para las gráficas
+
+Guardamos la tabla de correspondencias en:
 
 ```text
 08_matrices/metadata_chr14_107.txt
 ```
 
-La metadata se unirá por el identificador `Archivo`, sin asumir que sus filas tienen el mismo orden que los resultados.
+Contiene tres columnas separadas por tabulaciones:
 
-## 10. ¿Qué compararemos?
+```text
+Archivo	ID_muestra	Pais
+```
 
-- Cuántos SNPs elimina el filtro HWE.
-- Si cambia la agrupación de los individuos.
-- Si cambia la separación entre muestras de diferentes países.
-- Si se mantienen los individuos alejados del resto.
+| Columna | Uso |
+|---|---|
+| `Archivo` | Unir la metadata con los identificadores originales de las muestras en PLINK. |
+| `ID_muestra` | Mostrar el identificador real de la muestra. |
+| `Pais` | Colorear y agrupar las muestras en las gráficas. |
 
-El signo de un componente puede invertirse entre PCA: una gráfica reflejada no implica por sí sola un cambio biológico.
+La metadata se unirá por identificador y se ordenará según cada resultado. No asumiremos que sus filas tienen el mismo orden que los archivos de análisis.
 
-Una menor separación después de aplicar HWE puede indicar que hemos eliminado marcadores asociados a diferencias entre poblaciones. No demuestra que el PCA filtrado sea mejor.
+## Siguiente práctica
 
-Para utilizar HWE como criterio de control de calidad, debemos evaluarlo dentro de poblaciones apropiadas y considerar su tamaño muestral.
+En el punto 8 calcularemos y graficaremos:
+
+- PCA sin HWE y con HWE.
+- ADMIXTURE sin HWE y con HWE.
+
+Compararemos el número de SNPs conservados y los patrones de estructura obtenidos.
+
+**Una menor separación entre grupos después de aplicar HWE no demuestra que el resultado sea mejor:** el filtro puede haber eliminado información asociada a las diferencias entre poblaciones.
+
+Los análisis corresponden únicamente al cromosoma 14.
 
 ## Documentación
 
-- [PLINK: filtro Hardy–Weinberg](https://www.cog-genomics.org/plink/1.9/filter#hwe)
+- [BCFtools](https://samtools.github.io/bcftools/bcftools.html)
+- [PLINK: formatos de entrada](https://www.cog-genomics.org/plink/1.9/input)
+- [PLINK: datos faltantes](https://www.cog-genomics.org/plink/1.9/basic_stats#missing)
 - [PLINK: LD pruning](https://www.cog-genomics.org/plink/1.9/ld)
-- [PLINK: PCA](https://www.cog-genomics.org/plink/1.9/strat#pca)
+- [PLINK: filtro Hardy–Weinberg](https://www.cog-genomics.org/plink/1.9/filter#hwe)
