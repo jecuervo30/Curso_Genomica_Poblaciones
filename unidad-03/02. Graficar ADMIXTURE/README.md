@@ -1,6 +1,3 @@
-
-# 02. Graficar ADMIXTURE
-
 ## Objetivo
 
 Representar las proporciones de ancestría de cada individuo y agrupar las barras por país.
