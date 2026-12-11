@@ -1,4 +1,4 @@
-# 07. Matrices para análisis
+# Matrices para análisis
 
 ## Objetivo
 
