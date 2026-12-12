@@ -424,10 +424,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# Carpeta donde están los resultados existentes de TreeMix.
 CARPETA = Path("13_flujo_genico/treemix")
-
-# Carpeta para tablas y gráficas.
 SALIDA = CARPETA / "resumen_graficas"
 SALIDA.mkdir(parents=True, exist_ok=True)
 
@@ -462,7 +459,6 @@ def leer_llik(archivo):
     if not valores:
         raise ValueError(f"No se pudo leer ln(L): {archivo}")
 
-    # Tomar el ajuste final, no el árbol inicial de la ejecución.
     m, ln = valores[-1]
 
     return {
@@ -486,6 +482,9 @@ def leer_covarianza(archivo):
     nombres = lineas[0]
     filas = lineas[1:]
 
+    if len(set(nombres)) != len(nombres):
+        raise ValueError(f"Nombres duplicados: {archivo}")
+
     if len(filas) != len(nombres):
         raise ValueError(f"Dimensiones inesperadas: {archivo}")
 
@@ -493,10 +492,10 @@ def leer_covarianza(archivo):
 
     for fila in filas:
         if len(fila) != len(nombres) + 1:
-            raise ValueError(f"Fila inesperada: {archivo}")
+            raise ValueError(f"Formato de fila inesperado: {archivo}")
 
         if fila[0] in matriz:
-            raise ValueError(f"País duplicado en: {archivo}")
+            raise ValueError(f"País duplicado: {archivo}")
 
         matriz[fila[0]] = dict(
             zip(nombres, map(float, fila[1:]))
@@ -524,7 +523,6 @@ def graficar_grafo(prefijo, m):
 
         for linea in entrada:
             campos = linea.split()
-
             if campos:
                 vertices[campos[0]] = campos
 
@@ -547,16 +545,17 @@ def graficar_grafo(prefijo, m):
     hijos = defaultdict(list)
     padres = {}
 
-    # Construir el árbol base sin las aristas de migración.
     for arista in aristas:
+        padre, hijo = arista[:2]
+
+        if padre not in vertices or hijo not in vertices:
+            raise ValueError("Una arista referencia un nodo inexistente.")
+
         if arista[4] != "MIG":
-            padre, hijo = arista[:2]
             hijos[padre].append(hijo)
 
             if hijo in padres:
-                raise ValueError(
-                    "Más de un padre en el árbol base."
-                )
+                raise ValueError("Más de un padre en el árbol base.")
 
             padres[hijo] = padre
 
@@ -574,7 +573,7 @@ def graficar_grafo(prefijo, m):
 
     def colocar(nodo, profundidad):
         if nodo in visitando:
-            raise ValueError("Se detectó un ciclo.")
+            raise ValueError("Se detectó un ciclo en el árbol base.")
 
         visitando.add(nodo)
         descendientes = hijos.get(nodo, [])
@@ -654,7 +653,6 @@ def graficar_grafo(prefijo, m):
         f"TreeMix: m = {m}\n"
         "Esquema topológico; etiquetas naranjas = pesos de mezcla"
     )
-
     ax.set_xlim(
         -0.5,
         max(x for x, y in posiciones.values()) + 4,
@@ -663,17 +661,11 @@ def graficar_grafo(prefijo, m):
     ax.axis("off")
 
     fig.tight_layout()
-    fig.savefig(
-        SALIDA / f"grafo_m{m}.png",
-        dpi=250,
-    )
+    fig.savefig(SALIDA / f"grafo_m{m}.png", dpi=250)
     plt.close(fig)
 
 
-# ------------------------------------------------------------
-# 1. Encontrar y leer las ejecuciones existentes.
-# ------------------------------------------------------------
-
+# Leer las ejecuciones existentes.
 archivos = sorted(CARPETA.rglob("*.llik"))
 
 if not archivos:
@@ -717,19 +709,12 @@ guardar_tabla(
     ],
 )
 
-
-# ------------------------------------------------------------
-# 2. Resumir cada modelo y seleccionar su mejor ejecución.
-# ------------------------------------------------------------
-
+# Resumir cada modelo.
 resumen = []
 mejores = {}
 
 for m in range(11):
-    valores = np.array([
-        resultado["lnL"]
-        for resultado in por_m[m]
-    ])
+    valores = np.array([r["lnL"] for r in por_m[m]])
 
     sd = (
         valores.std(ddof=1)
@@ -754,7 +739,7 @@ medias = np.array([fila["media"] for fila in resumen])
 desviaciones = np.array([fila["sd"] for fila in resumen])
 incrementos = np.r_[np.nan, np.diff(medias)]
 
-# Indicador descriptivo: no ejecuta OptM ni produce valores p.
+# Indicador descriptivo: no ejecuta OptM ni calcula valores p.
 delta = np.full(11, np.nan)
 
 for m in range(1, 10):
@@ -799,19 +784,10 @@ guardar_tabla(
     ],
 )
 
-
-# ------------------------------------------------------------
-# 3. Graficar ln(L), sus incrementos y la curvatura.
-# ------------------------------------------------------------
-
+# Graficar las curvas de ajuste.
 fig, ejes = plt.subplots(3, 1, figsize=(10, 11))
 
-ejes[0].plot(
-    range(11),
-    medias,
-    "o-",
-    color="#176B70",
-)
+ejes[0].plot(range(11), medias, "o-", color="#176B70")
 
 validas = np.isfinite(desviaciones)
 
@@ -844,24 +820,11 @@ ejes[1].plot(
     "o-",
     color="#B4522D",
 )
-
-ejes[1].axhline(
-    0,
-    color="gray",
-    linewidth=0.7,
-)
-
-ejes[1].set_ylabel(
-    "Incremento de la media de ln(L)"
-)
+ejes[1].axhline(0, color="gray", linewidth=0.7)
+ejes[1].set_ylabel("Incremento de la media de ln(L)")
 
 if np.isfinite(delta).any():
-    ejes[2].plot(
-        range(11),
-        delta,
-        "o-",
-        color="#544A87",
-    )
+    ejes[2].plot(range(11), delta, "o-", color="#544A87")
 else:
     ejes[2].text(
         0.5,
@@ -884,17 +847,10 @@ for eje in ejes:
     eje.spines["right"].set_visible(False)
 
 fig.tight_layout()
-fig.savefig(
-    SALIDA / "comparacion_LnL.png",
-    dpi=300,
-)
+fig.savefig(SALIDA / "comparacion_LnL.png", dpi=300)
 plt.close(fig)
 
-
-# ------------------------------------------------------------
-# 4. Calcular y graficar residuos.
-# ------------------------------------------------------------
-
+# Calcular los residuos del mejor ajuste de cada m.
 residuos = {}
 rmse = []
 orden_comun = None
@@ -905,7 +861,6 @@ for m in range(11):
     nombres, observada = leer_covarianza(
         prefijo + ".cov.gz"
     )
-
     nombres_modelo, predicha = leer_covarianza(
         prefijo + ".modelcov.gz"
     )
@@ -928,13 +883,9 @@ for m in range(11):
     pares = residuo[
         np.triu_indices(len(nombres), k=1)
     ]
+    rmse.append([m, np.sqrt(np.mean(pares ** 2))])
 
-    rmse.append([
-        m,
-        np.sqrt(np.mean(pares ** 2)),
-    ])
-
-# Utilizar la misma escala de colores para todos los modelos.
+# Mantener la misma escala de colores en todos los mapas.
 limite = max(
     np.max(np.abs(residuo))
     for residuo in residuos.values()
@@ -953,18 +904,15 @@ for m, residuo in residuos.items():
 
     ax.set_xticks(range(len(orden_comun)))
     ax.set_yticks(range(len(orden_comun)))
-
     ax.set_xticklabels(
         orden_comun,
         rotation=90,
         fontsize=8,
     )
-
     ax.set_yticklabels(
         orden_comun,
         fontsize=8,
     )
-
     ax.set_title(
         f"Covarianza observada − predicha; m = {m}"
     )
@@ -988,34 +936,30 @@ guardar_tabla(
     rmse,
 )
 
-
-# ------------------------------------------------------------
-# 5. Dibujar los grafos.
-# ------------------------------------------------------------
-
+# Dibujar los grafos.
 errores = []
 
 for m in range(11):
     try:
-        graficar_grafo(
-            mejores[m]["prefijo"],
-            m,
-        )
+        graficar_grafo(mejores[m]["prefijo"], m)
     except Exception as error:
         errores.append(f"m={m}: {error}")
 
-if errores:
-    archivo_errores = SALIDA / "errores_grafos.txt"
+archivo_errores = SALIDA / "errores_grafos.txt"
 
+if errores:
     archivo_errores.write_text(
         "\n".join(errores),
         encoding="utf-8",
     )
-
     print(
-        "Algunos grafos no pudieron dibujarse. "
-        "Consulta:",
+        "Algunos grafos no pudieron dibujarse. Consulta:",
         archivo_errores,
+    )
+else:
+    archivo_errores.write_text(
+        "Todos los grafos se generaron sin errores.\n",
+        encoding="utf-8",
     )
 
 print("Resultados guardados en:", SALIDA)
